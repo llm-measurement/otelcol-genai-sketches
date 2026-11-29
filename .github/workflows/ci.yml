@@ -142,8 +142,20 @@ jobs:
           go -C dist run golang.org/x/vuln/cmd/govulncheck@v1.6.0 ./...
       - name: Repository leak guard
         run: |
-          ! git grep -nEi '(/[U]sers/|[g]ithub_pat_|[B]EGIN (RSA |EC |OPENSSH )?PRIVATE KEY)'
-          ! git grep -nE 'GENAI_SKETCH_SECRET[=:].*(demo|dev)-secret-change-me'
+          if git grep -E '(/[U]sers/|[g]ithub_pat_|[B]EGIN (RSA |EC |OPENSSH )?PRIVATE KEY)' >/dev/null 2>&1; then
+            echo 'Repository leak guard found a machine path or credential marker.'
+            exit 1
+          elif [ "$?" -ne 1 ]; then
+            echo 'Repository leak guard scan failed.'
+            exit 1
+          fi
+          if git grep -E 'GENAI_SKETCH_SECRET[=:].*(demo|dev)-secret-change-me' >/dev/null 2>&1; then
+            echo 'Repository leak guard found a demo secret assignment.'
+            exit 1
+          elif [ "$?" -ne 1 ]; then
+            echo 'Repository leak guard scan failed.'
+            exit 1
+          fi
 
   production-package:
     runs-on: ubuntu-latest
