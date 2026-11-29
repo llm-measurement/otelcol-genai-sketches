@@ -1,6 +1,6 @@
 module github.com/llm-measurement/otelcol-genai-sketches/connector/genaisketchconnector
 
-go 1.26.6
+go 1.26.11
 
 require (
 	github.com/llm-measurement/llm-sketchkit v0.4.0
