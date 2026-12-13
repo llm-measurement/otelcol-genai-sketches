@@ -22,6 +22,8 @@ import (
 	"time"
 
 	"github.com/llm-measurement/llm-sketchkit/go/sketchkit/frequentitems"
+	"github.com/llm-measurement/llm-sketchkit/go/sketchkit/hllpp"
+	"github.com/llm-measurement/llm-sketchkit/go/sketchkit/summary"
 	"go.yaml.in/yaml/v3"
 )
 
@@ -29,7 +31,7 @@ func TestLiteLLMRecipeOTLPHTTP(t *testing.T) {
 	root := repoRoot(t)
 	binary := filepath.Join(root, "dist", "otelcol-genai-sketches")
 	requireExecutable(t, binary)
-	for i, name := range []string{"before", "after", "subsets"} {
+	for i, name := range []string{"before", "after", "subsets", "llm-user"} {
 		t.Run(name, func(t *testing.T) {
 			dir := t.TempDir()
 			if err := os.Chmod(dir, 0700); err != nil {
@@ -49,7 +51,6 @@ func TestLiteLLMRecipeOTLPHTTP(t *testing.T) {
 			cfg["exporters"].(map[string]any)["prometheus"].(map[string]any)["endpoint"] = fmt.Sprintf("127.0.0.1:%d", prom)
 			connector := cfg["connectors"].(map[string]any)["genaisketch"].(map[string]any)
 			connector["window_duration"] = "24h"
-			connector["topk_keys"] = []any{map[string]any{"field": "prompt_key"}, map[string]any{"field": "user_key"}}
 			connector["summary_export"] = map[string]any{"directory": dir, "producer_id": "app", "scope_id": "app-investigation", "key_id": "synthetic", "interval": "1s"}
 			data, err = yaml.Marshal(cfg)
 			if err != nil {
@@ -78,10 +79,17 @@ func TestLiteLLMRecipeOTLPHTTP(t *testing.T) {
 				// Actual Python callback output; only its LiteLLM base logger is stubbed.
 				data, err = exec.CommandContext(ctx, "python3", filepath.Join(base, "test_provenance_callback.py"), "--subset-otlp").Output()
 			} else {
-				data, err = os.ReadFile(filepath.Join(base, name+".json"))
+				fixture := name
+				if name == "llm-user" {
+					fixture = "before"
+				}
+				data, err = os.ReadFile(filepath.Join(base, fixture+".json"))
 			}
 			if err != nil {
 				t.Fatal(err)
+			}
+			if name == "llm-user" {
+				data = litellmUserFixture(t, data)
 			}
 			if name == "after" {
 				// Explicit source-boundary declarations, not stock LiteLLM attributes.
@@ -126,8 +134,8 @@ func TestLiteLLMRecipeOTLPHTTP(t *testing.T) {
 			if json.Unmarshal(body, &accepted) != nil || len(accepted.Partial) > 0 && string(accepted.Partial) != "{}" {
 				t.Fatal("OTLP partial acceptance")
 			}
-			doc := waitSummary(t, dir, []uint64{2, 3, 8}[i])
-			if doc.Counters["input_tokens"] != []uint64{160, 480, 3710}[i] || doc.Counters["output_tokens"] != []uint64{40, 80, 185}[i] || doc.Counters["missing_token_usage"] != []uint64{0, 1, 0}[i] {
+			doc := waitSummary(t, dir, []uint64{2, 3, 8, 2}[i])
+			if doc.Counters["input_tokens"] != []uint64{160, 480, 3710, 160}[i] || doc.Counters["output_tokens"] != []uint64{40, 80, 185, 40}[i] || doc.Counters["missing_token_usage"] != []uint64{0, 1, 0, 0}[i] {
 				t.Fatal(doc.Counters)
 			}
 			metrics := scrapeEventually(t, prom, regexp.MustCompile(`gen_ai_sketch_requests_total`))
@@ -143,6 +151,8 @@ func TestLiteLLMRecipeOTLPHTTP(t *testing.T) {
 				if doc.Counters["usage_provenance.v1.input.unknown"] != 2 || doc.Counters["usage_provenance.v1.output.unknown"] != 2 {
 					t.Fatal(doc.Counters)
 				}
+			} else if name == "llm-user" {
+				assertLiteLLMUsers(t, doc)
 			} else if name == "after" {
 				if doc.Counters["usage_provenance.v1.input.provider_reported"] != 3 {
 					t.Fatal(doc.Counters)
@@ -201,5 +211,52 @@ func TestLiteLLMRecipeOTLPHTTP(t *testing.T) {
 				}
 			}
 		})
+	}
+}
+
+func litellmUserFixture(t *testing.T, data []byte) []byte {
+	t.Helper()
+	var traces map[string]any
+	if err := json.Unmarshal(data, &traces); err != nil {
+		t.Fatal(err)
+	}
+	resource := traces["resourceSpans"].([]any)[0].(map[string]any)
+	scope := resource["scopeSpans"].([]any)[0].(map[string]any)
+	spans := scope["spans"].([]any)
+	for j, id := range []string{"PRIVATE_LITELLM_user_a", "PRIVATE_LITELLM_user_b"} {
+		attributes := spans[j+1].(map[string]any)["attributes"].([]any)
+		replaced := 0
+		for _, attribute := range attributes {
+			item := attribute.(map[string]any)
+			if item["key"] == "enduser.id" {
+				item["key"] = "llm.user"
+				item["value"] = map[string]any{"stringValue": id}
+				replaced++
+			}
+		}
+		if replaced != 1 {
+			t.Fatal("model span must have llm.user and no enduser.id")
+		}
+	}
+	encoded, err := json.Marshal(traces)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return encoded
+}
+
+func assertLiteLLMUsers(t *testing.T, doc summary.Envelope) {
+	t.Helper()
+	userSketch, err := hllpp.Parse(doc.Sketches["distinct_users"].Data)
+	if err != nil || userSketch.Estimate() < 1.9 || userSketch.Estimate() > 2.1 {
+		t.Fatal("llm.user did not produce two distinct users", err)
+	}
+	topUsers, err := frequentitems.Parse(doc.Sketches["top_users"].Data)
+	if err != nil {
+		t.Fatal(err)
+	}
+	users, err := topUsers.FrequentItems(frequentitems.NoFalseNegatives)
+	if err != nil || topUsers.TotalWeight() != 200 || len(users) != 2 || users[0].LowerBound != 100 || users[0].UpperBound != 100 || users[1].LowerBound != 100 || users[1].UpperBound != 100 {
+		t.Fatal("llm.user did not produce two token-weighted top_users", err)
 	}
 }
