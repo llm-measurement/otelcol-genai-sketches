@@ -48,7 +48,7 @@ func TestDistributionRuntimeDependencyPins(t *testing.T) {
 		}
 		return resolved.Version
 	}
-	for _, module := range []string{"github.com/prometheus/common", "google.golang.org/grpc", "golang.org/x/net"} {
+	for _, module := range []string{"github.com/prometheus/common", "google.golang.org/grpc"} {
 		want := module + " => " + module + " " + version("../..", module)
 		found := false
 		for _, replace := range manifest.Replaces {
@@ -58,11 +58,17 @@ func TestDistributionRuntimeDependencyPins(t *testing.T) {
 			t.Errorf("distribution must pin the root dependency: %s", want)
 		}
 	}
-	// The runtime override removes a binary-scan module match without changing
-	// the separate root tooling and test graph.
-	const cryptoPin = "golang.org/x/crypto => golang.org/x/crypto v0.59.0"
-	if !slices.Contains(manifest.Replaces, cryptoPin) {
-		t.Errorf("distribution missing reviewed runtime override: %s", cryptoPin)
+	// Runtime overrides leave the separate root tooling and test graph unchanged.
+	for _, pin := range []string{
+		"go.opentelemetry.io/collector/config/configgrpc => go.opentelemetry.io/collector/config/configgrpc v1.71.0",
+		"go.opentelemetry.io/collector/config/confighttp => go.opentelemetry.io/collector/config/confighttp v1.71.0",
+		"go.opentelemetry.io/collector/exporter/exporterhelper => go.opentelemetry.io/collector/exporter/exporterhelper v0.164.0",
+		"golang.org/x/crypto => golang.org/x/crypto v0.59.0",
+		"golang.org/x/net => golang.org/x/net v0.64.0",
+	} {
+		if !slices.Contains(manifest.Replaces, pin) {
+			t.Errorf("distribution missing reviewed runtime override: %s", pin)
+		}
 	}
 	const sketchkit = "github.com/llm-measurement/llm-sketchkit"
 	if version("../..", sketchkit) != version("../../connector/genaisketchconnector", sketchkit) {

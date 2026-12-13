@@ -26,6 +26,7 @@ import (
 	commonpb "go.opentelemetry.io/proto/otlp/common/v1"
 	resourcepb "go.opentelemetry.io/proto/otlp/resource/v1"
 	tracepb "go.opentelemetry.io/proto/otlp/trace/v1"
+	"go.yaml.in/yaml/v3"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/credentials/insecure"
 )
@@ -105,6 +106,72 @@ service:
 	}
 	if !strings.Contains(output.String(), "unexpected_field") {
 		t.Fatalf("collector error did not mention unknown field; output:\n%s", output.String())
+	}
+}
+
+func TestLegacyOTLPHTTPConfigAccepted(t *testing.T) {
+	repo := repoRoot(t)
+	binary := filepath.Join(repo, "dist", "otelcol-genai-sketches")
+	requireExecutable(t, binary)
+	baseConfig, err := os.ReadFile(filepath.Join(repo, "examples", "collector", "config.yaml"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, tt := range []struct {
+		name     string
+		http     map[string]any
+		wantIdle string
+	}{
+		{name: "ordinary config"},
+		{name: "keepalives disabled", http: map[string]any{"keep_alives_enabled": false}},
+		{name: "keepalives enabled", http: map[string]any{"keep_alives_enabled": true}},
+		{name: "idle timeout", http: map[string]any{"idle_timeout": "15s"}, wantIdle: "15s"},
+		{name: "explicit zero idle timeout", http: map[string]any{"idle_timeout": "0s"}, wantIdle: "0s"},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			var decoded map[string]any
+			if err := yaml.Unmarshal(baseConfig, &decoded); err != nil {
+				t.Fatal(err)
+			}
+			if tt.http != nil {
+				tt.http["endpoint"] = "127.0.0.1:4318"
+				protocols := decoded["receivers"].(map[string]any)["otlp"].(map[string]any)["protocols"].(map[string]any)
+				protocols["http"] = tt.http
+			}
+			config, err := yaml.Marshal(decoded)
+			if err != nil {
+				t.Fatal(err)
+			}
+			path := filepath.Join(t.TempDir(), "legacy-http.yaml")
+			if err := os.WriteFile(path, config, 0o600); err != nil {
+				t.Fatal(err)
+			}
+			ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+			defer cancel()
+			cmd := exec.CommandContext(ctx, binary, "validate", "--config", path)
+			cmd.Env = append(os.Environ(), "GENAI_SKETCH_SECRET="+testSketchSecret)
+			output, err := cmd.CombinedOutput()
+			if err != nil {
+				t.Fatalf("collector rejected OTLP HTTP config: %v\n%s", err, output)
+			}
+			if tt.wantIdle != "" {
+				cmd = exec.CommandContext(ctx, binary, "print-config", "--config", path)
+				cmd.Env = append(os.Environ(), "GENAI_SKETCH_SECRET="+testSketchSecret)
+				output, err = cmd.Output()
+				if err != nil {
+					t.Fatalf("print collector config: %v\n%s", err, output)
+				}
+				var printed map[string]any
+				if err := yaml.Unmarshal(output, &printed); err != nil {
+					t.Fatal(err)
+				}
+				http := printed["receivers"].(map[string]any)["otlp"].(map[string]any)["protocols"].(map[string]any)["http"].(map[string]any)
+				idle := http["keepalive"].(map[string]any)["idle_timeout"]
+				if idle != tt.wantIdle {
+					t.Fatalf("keepalive.idle_timeout = %v, want %s", idle, tt.wantIdle)
+				}
+			}
+		})
 	}
 }
 
