@@ -16,6 +16,9 @@ extensions:
 connectors:
   - gomod: github.com/llm-measurement/otelcol-genai-sketches/connector/genaisketchconnector v0.6.2-dev
     path: ./connector/genaisketchconnector
+converters:
+  - gomod: github.com/llm-measurement/otelcol-genai-sketches/converter/otlphttpkeepaliveconverter v0.6.2-dev
+    path: ./converter/otlphttpkeepaliveconverter
 exporters:
   - gomod: go.opentelemetry.io/collector/exporter/otlpexporter v0.162.0
   - gomod: go.opentelemetry.io/collector/exporter/otlphttpexporter v0.162.0

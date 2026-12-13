@@ -24,20 +24,24 @@ GO_LICENSES := $(BUILDER_BIN)/go-licenses
 tidy:
 	GOCACHE=$(GOCACHE) GOMODCACHE=$(GOMODCACHE) go mod tidy
 	GOCACHE=$(GOCACHE) GOMODCACHE=$(GOMODCACHE) go -C connector/genaisketchconnector mod tidy
+	GOCACHE=$(GOCACHE) GOMODCACHE=$(GOMODCACHE) go -C converter/otlphttpkeepaliveconverter mod tidy
 
 .PHONY: check
 check:
 	GOCACHE=$(GOCACHE) GOMODCACHE=$(GOMODCACHE) go test ./...
 	GOCACHE=$(GOCACHE) GOMODCACHE=$(GOMODCACHE) go -C connector/genaisketchconnector test ./...
+	GOCACHE=$(GOCACHE) GOMODCACHE=$(GOMODCACHE) go -C converter/otlphttpkeepaliveconverter test ./...
 
 .PHONY: license-check
 license-check: $(DIST_BINARY) $(GO_LICENSES)
 	cp LICENSE dist/LICENSE
 	GOWORK=off $(GO_LICENSES) check ./...
 	cd connector/genaisketchconnector && GOWORK=off $(GO_LICENSES) check ./...
+	cd converter/otlphttpkeepaliveconverter && GOWORK=off $(GO_LICENSES) check ./...
 	cd dist && GOWORK=off $(GO_LICENSES) check ./...
 
 CONNECTOR_SOURCES := $(wildcard connector/genaisketchconnector/*.go) connector/genaisketchconnector/go.mod connector/genaisketchconnector/go.sum
+CONVERTER_SOURCES := $(wildcard converter/otlphttpkeepaliveconverter/*.go) converter/otlphttpkeepaliveconverter/go.mod converter/otlphttpkeepaliveconverter/go.sum
 
 .PHONY: dist
 dist: $(DIST_BINARY)
@@ -49,7 +53,7 @@ $(DIST_MANIFEST): force-dist-manifest builder.yaml $(wildcard scripts/collector-
 	mkdir -p .cache
 	GOWORK=off GOCACHE=$(GOCACHE) GOMODCACHE=$(GOMODCACHE) go run ./scripts/collector-version --distribution "$(VERSION)" $(DIST_MANIFEST)
 
-$(DIST_BINARY): Makefile otel.version $(DIST_MANIFEST) $(CONNECTOR_SOURCES)
+$(DIST_BINARY): Makefile otel.version $(DIST_MANIFEST) $(CONNECTOR_SOURCES) $(CONVERTER_SOURCES)
 	GOWORK=off GOCACHE=$(GOCACHE) GOMODCACHE=$(GOMODCACHE) go run go.opentelemetry.io/collector/cmd/builder@$(OTEL_VERSION) --config=$(DIST_MANIFEST)
 
 $(GO_LICENSES): Makefile go.mod go.sum
