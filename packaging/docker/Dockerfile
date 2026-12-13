@@ -16,6 +16,9 @@ COPY scripts/collector-version/*.go ./scripts/collector-version/
 COPY connector/genaisketchconnector/go.mod connector/genaisketchconnector/go.sum ./connector/genaisketchconnector/
 COPY connector/genaisketchconnector/*.go ./connector/genaisketchconnector/
 COPY connector/genaisketchconnector/LICENSE ./connector/genaisketchconnector/LICENSE
+COPY converter/otlphttpkeepaliveconverter/go.mod converter/otlphttpkeepaliveconverter/go.sum ./converter/otlphttpkeepaliveconverter/
+COPY converter/otlphttpkeepaliveconverter/*.go ./converter/otlphttpkeepaliveconverter/
+COPY converter/otlphttpkeepaliveconverter/LICENSE ./converter/otlphttpkeepaliveconverter/LICENSE
 
 RUN --mount=type=cache,target=/go/pkg/mod \
     --mount=type=cache,target=/root/.cache/go-build \

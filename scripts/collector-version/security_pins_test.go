@@ -57,3 +57,19 @@ func TestSupportedDistrolessRuntimePin(t *testing.T) {
 		t.Fatal("runtime base or nonroot user changed")
 	}
 }
+
+func TestDockerBuildIncludesLocalConverter(t *testing.T) {
+	data, err := os.ReadFile("../../packaging/docker/Dockerfile")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, line := range []string{
+		"COPY converter/otlphttpkeepaliveconverter/go.mod converter/otlphttpkeepaliveconverter/go.sum ./converter/otlphttpkeepaliveconverter/",
+		"COPY converter/otlphttpkeepaliveconverter/*.go ./converter/otlphttpkeepaliveconverter/",
+		"COPY converter/otlphttpkeepaliveconverter/LICENSE ./converter/otlphttpkeepaliveconverter/LICENSE",
+	} {
+		if !strings.Contains(string(data), line+"\n") {
+			t.Errorf("Docker build context is missing %q", line)
+		}
+	}
+}
