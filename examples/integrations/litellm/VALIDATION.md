@@ -1,5 +1,37 @@
 # LiteLLM Compatibility Check
 
+## User Attribution Follow-Up (2026-12-13)
+
+The recipe now reads `llm.user` before its legacy user attributes. The checked
+model-span behavior is:
+
+| LiteLLM | `llm.user` on model span | Evidence |
+|---|---|---|
+| 1.102.1 | Emitted when request `user` is supplied | [Tagged span writer](https://github.com/BerriAI/litellm/blob/v1.102.1/litellm/integrations/opentelemetry.py); source check, not a live identity capture |
+| 1.104.0 | Emitted when request `user` is supplied | [Tagged span writer](https://github.com/BerriAI/litellm/blob/v1.104.0/litellm/integrations/opentelemetry.py); source check, not a live identity capture |
+| 1.108.1 | Observed on a Chat model span | Local mock-provider OTLP capture from image `sha256:562251f032a0075a5e5a775b8f44aa9f9f1e93d16562892565f29bfa23fbf2f6`; seven spans, no paid model call |
+
+The 1.108.1 model span carried `llm.user` and
+`metadata.user_api_key_end_user_id`, with neither `user.id` nor `enduser.id`.
+The latter metadata value follows proxy authentication's end-user resolution,
+so the recipe does not treat it as interchangeable with the request's user.
+The captured session ID was inside stringified `metadata.requester_metadata`;
+this check did not establish a standalone session attribute.
+
+The local 1.108.1 mock-provider repeat used the collector built from this
+checkout and the recipe's `collector.yaml` plus its container port override.
+One request returned 1,840 input and 312 output tokens. The collector exported
+one model request, a distinct-user estimate of 1.000002 and one `top_users`
+keyed hash with exact 2,152-token lower and upper bounds. The raw synthetic
+email was absent from metrics, collector and proxy logs, summary JSON and
+decoded sketches; the keyed hash was absent from metric labels. The isolated
+containers and network were removed after the check. The matching real-binary
+OTLP/HTTP integration test passed for both the new `llm.user` case and the
+existing `enduser.id` case. Removing the recipe's `user_key` mapping made the
+new case fail its distinct-user assertion, and restoring it passed.
+
+## Original Compatibility Check
+
 Date: 2026-09-26. Local Apple Silicon test, native Linux ARM64 containers.
 Real-provider and regression follow-up: 2026-09-27.
 

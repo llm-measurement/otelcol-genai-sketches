@@ -9,7 +9,7 @@ summary exports with fleetdiff.
 
 ### Prerequisites
 
-Use a checkout of this repository, Go 1.26.10 or later, Make, OpenSSL, and an
+Use a checkout of this repository, Go 1.26.12 or later, Make, OpenSSL, and an
 existing LiteLLM proxy matching the [tested scope](#compatibility-scope). Run from the
 repository root. Install fleetdiff and prepare a private summary directory before
 starting the collector:
@@ -229,7 +229,7 @@ GOWORK=off go test -tags integration ./integration -run TestLiteLLMRecipeOTLPHTT
 The recipe uses LiteLLM's OpenTelemetry callback at
 [revision 96c008f](https://github.com/BerriAI/litellm/tree/96c008f420a21b6561c51494352a68e49043af48),
 with experimental GenAI conventions and generic OTLP. Live checks used LiteLLM
-1.102.1. Test each new version, tracing mode, or vendor preset against your traffic.
+1.102.1 and 1.108.1. Test each new version, tracing mode, or vendor preset against your traffic.
 
 Stock LiteLLM in this path turns absent provider usage into zeros or estimates.
 The opt-in callback records what the provider sent for supported **non-streaming
@@ -243,7 +243,7 @@ origin remains unknown. See [source provenance](../../../docs/USAGE_PROVENANCE.m
 | Cache reads | `gen_ai.usage.cache_read.input_tokens` | Validated non-streaming subset of input |
 | Reasoning tokens | `gen_ai.usage.reasoning.output_tokens` | Validated non-streaming subset of output |
 | Prompt-template contributors | Optional `app.prompt.template` on model spans | Supply this application annotation |
-| Distinct users | Configured user attribute on model spans | Check that your instrumentation supplies it; the fixture uses `enduser.id` |
+| Distinct users and `top_users` | `llm.user` on LiteLLM model spans | The recipe maps and ranks it with legacy `enduser.id` and `user.id`; checked against LiteLLM 1.102.1, 1.104.0 and 1.108.1 |
 | Session contributors | Collector v0.3.0 `topk_keys` and a configured session attribute on model spans | Extend the recipe with [session attribution](../../../docs/TOPK_KEYS.md); MCP session IDs alone do not link model usage |
 
 The synthetic `before.json` and `after.json` fixtures exercise the receiver,
@@ -293,3 +293,13 @@ synthetic observations do not prove actual Claude Code or translated-backend
 coverage. A malformed nonstreaming response without a model lost native telemetry,
 and pre-content recovery did not expose every physical attempt. The profile
 cannot fill missing spans/usage and makes no new streaming finality claim.
+
+### Limits
+
+In the checked LiteLLM 1.108.1 Chat capture, the request's session ID appeared
+only inside the stringified `metadata.requester_metadata` value. Session ranking
+needs a separately tested transform that lifts a stable session attribute before
+the connector; this recipe does not parse that string. The recipe does not use
+`metadata.user_api_key_end_user_id` as a user fallback because it follows proxy
+authentication's end-user resolution and may identify someone other than the
+request's `llm.user`.
