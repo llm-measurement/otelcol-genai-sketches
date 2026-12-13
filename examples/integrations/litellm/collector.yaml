@@ -17,6 +17,13 @@ connectors:
         from_attributes: [app.prompt.template]
         canonicalization: text_v1
         domain: prompt:v1
+      user_key:
+        from_attributes: [llm.user, enduser.id, user.id]
+        canonicalization: text_v1
+        domain: user:v1
+    topk_keys:
+      - {field: prompt_key, weight: tokens}
+      - {field: user_key, weight: tokens}
     slices:
       - {name: by_model, keys: [gen_ai.request.model]}
     summary_export:
