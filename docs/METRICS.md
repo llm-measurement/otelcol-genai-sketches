@@ -110,10 +110,10 @@ An absent `weight` means tokens for these fields; `weight: requests` marks reque
 units explicitly. Do not compare or add token and request estimates. Each entry
 also includes the slice, window, total weight, maximum error, and ranked items.
 
-In the demo, `sh examples/demo.sh topk` displays the latest snapshot. Use
-`sh examples/demo.sh topk user_key` or `sh examples/demo.sh topk session_key` only
-after enabling that key in the collector configuration. The default remains
-prompt ranking; user distinct estimates do not imply user top-k is enabled.
+In the demo, `sh examples/demo.sh topk user_key` ranks synthetic users and
+`sh examples/demo.sh topk prompt_key` ranks prompts. Other fields need a `topk_keys`
+entry in the collector configuration. The connector's default remains prompt
+ranking; user distinct estimates do not imply user top-k is enabled.
 
 Set `topk: 0` to disable this log surface. Disabled top-k also avoids constructing
 or updating the corresponding frequent-items state; it does not disable counters or

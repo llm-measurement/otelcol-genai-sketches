@@ -277,6 +277,7 @@ jobs:
         run: |
           for i in $(seq 1 15); do
             if sh examples/demo.sh logs | grep 'genaisketch topk snapshot' >/dev/null; then
+              sh examples/demo.sh topk user_key
               exit 0
             fi
             sleep 5
