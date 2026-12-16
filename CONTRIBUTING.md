@@ -187,7 +187,7 @@ make helm-check
 make production-image
 sh examples/demo.sh up
 sh examples/demo.sh investigate
-sh examples/demo.sh topk
+sh examples/demo.sh topk user_key
 sh examples/demo.sh down
 ```
 

@@ -143,7 +143,8 @@ snapshot` structured log records. Set `topk: 0` to omit this surface and its
 frequent-items state. In the example stack:
 
 ```bash
-sh examples/demo.sh topk
+sh examples/demo.sh topk user_key
+sh examples/demo.sh topk prompt_key
 ```
 
 Each slice entry includes the window, total reported weight, maximum error, and
@@ -151,9 +152,9 @@ ranked keyed hashes with `estimate`, `lower_bound`, and `upper_bound`. The snaps
 uses no-false-negative mode, favoring recall when selecting candidate heavy hitters.
 The bounds, rather than the estimate alone, describe what the sketch guarantees.
 
-Prompt signatures are the default ranking. From v0.3.0, you can opt into
-user/session keys with [topk_keys](TOPK_KEYS.md), then select them
-with `sh examples/demo.sh topk user_key` or `sh examples/demo.sh topk session_key`.
+The connector ranks prompt signatures by default. From v0.3.0, you can opt into
+user/session keys with [topk_keys](TOPK_KEYS.md). The demo configuration enables
+users and prompts, so both commands above work without changes.
 The displayed unit is tokens unless that entry explicitly uses request weights.
 
 An authorized application owner can look up a controlled set of known prompt

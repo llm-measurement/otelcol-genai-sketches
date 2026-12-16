@@ -51,16 +51,17 @@ Let the example run for at least one minute, then use the dashboard in this orde
 3. Check **Missing Token Usage** before treating token totals as complete.
 4. Compare model and team/model slices to localize the change.
 
-Then inspect token-heavy prompt signatures:
+Then find the synthetic users and prompts carrying the most tokens:
 
 ```sh
-sh examples/demo.sh topk
+sh examples/demo.sh topk user_key
+sh examples/demo.sh topk prompt_key
 ```
 
 The snapshot contains keyed hashes, estimates, and lower and upper bounds.
-Prompt text stays out of it, and the hashes stay out of Prometheus labels.
-The default is prompt ranking; [Top-K Keys](../docs/TOPK_KEYS.md) explains how to
-enable user or session rankings. Distinct-user counts cover the current window.
+User IDs and prompt text stay out of it, and the hashes stay out of Prometheus labels.
+[Top-K Keys](../docs/TOPK_KEYS.md) explains how to rank sessions or other fields.
+Distinct-user counts cover the current window.
 
 ## Run The Investigations
 

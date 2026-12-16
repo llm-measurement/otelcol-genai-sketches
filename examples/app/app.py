@@ -25,6 +25,9 @@ PROMPTS = [
 ]
 PROMPT_SUFFIXES = list(range(1, 401))
 PROMPT_WEIGHTS = [1 / (rank**1.1) for rank in PROMPT_SUFFIXES]
+USERS = [f"user-{rank:03d}" for rank in range(1, 81)]
+# A few heavy users, so ranking them by tokens has something to find.
+USER_WEIGHTS = [1 / (rank**1.1) for rank in range(1, 81)]
 DOCS = ["kb-100", "kb-101", "kb-204", "runbook-7", "contract-42"]
 REQUEST_COUNT = 0
 
@@ -81,7 +84,7 @@ def emit_span(
                 span.set_attribute("gen_ai.usage.input_tokens", input_tokens)
                 span.set_attribute("gen_ai.usage.output_tokens", output_tokens)
             span.set_attribute("team.id", team)
-            span.set_attribute("enduser.id", f"user-{rng.randint(1, 80):03d}")
+            span.set_attribute("enduser.id", rng.choices(USERS, weights=USER_WEIGHTS)[0])
             span.set_attribute("retrieval.doc_id", rng.choice(DOCS))
             span.set_attribute("request.id", str(uuid.uuid4()))
 
