@@ -2,6 +2,26 @@
 
 Notable user-visible changes are recorded here.
 
+## v0.9.0 / Intermediate Helm chart 0.9.0-rc.1
+
+Fix six vulnerabilities that affect v0.8.0, and refuse four more raw identity
+attributes as metric labels.
+
+- Build with Go 1.26.12 and pin Collector configgrpc and confighttp v1.71.0 and
+  `golang.org/x/net` v0.64.0, for GO-2026-7058, GO-2026-7037, GO-2026-7039,
+  GO-2026-7049, GO-2026-7051 and GO-2026-7052.
+- Refuse `llm.user`, `metadata.user_api_key_end_user_id`,
+  `gen_ai.realtime_session.id` and `gen_ai.request.previous_response.id` as
+  slice labels. Configurations that use them as labels must move to hashed
+  rankings before upgrading.
+- Translate legacy OTLP/HTTP `keep_alives_enabled` and `idle_timeout` settings
+  to the new `keepalive` block with a bundled configuration converter.
+- Move the LiteLLM recipe and provenance callback to LiteLLM 1.114.2.
+- The runtime release includes chart 0.9.0-rc.1; stable chart 0.9.0 follows
+  with the independently verified image index pinned by digest.
+
+See the [v0.9.0 notes](docs/releases/v0.9.0.md).
+
 ## Helm chart 0.8.0
 
 Pin the published, signed collector v0.8.0 image index by digest. This brings

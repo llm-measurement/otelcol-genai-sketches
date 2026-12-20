@@ -58,9 +58,9 @@ known window boundary, record the event, and allow old windows to expire.
 
 ## Compatibility
 
-### Additional Identity Labels In Source Builds
+### Additional Identity Labels In v0.9.0
 
-Source builds also reject `llm.user`, `metadata.user_api_key_end_user_id`,
+Collector v0.9.0 also rejects `llm.user`, `metadata.user_api_key_end_user_id`,
 `gen_ai.realtime_session.id`, and `gen_ai.request.previous_response.id` as raw
 slice labels, even when hashed-field mappings have moved to other attributes.
 Use hashed rankings for identities and bounded, non-sensitive slice labels.
