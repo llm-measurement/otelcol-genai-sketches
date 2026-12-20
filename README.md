@@ -83,8 +83,10 @@ Keep Datadog, Langfuse, Alloy, or another OTLP destination as your trace backend
 The connector counts model attempts separately from agent, tool, retrieval, and
 MCP spans.
 The connector counts missing token usage separately, while the
-[pinned standard token metrics](https://github.com/open-telemetry/semantic-conventions-genai/blob/547934afa90a34298441caf80c43b27255c3a292/docs/gen-ai/gen-ai-token-metrics.md)
-record `0` with `gen_ai.token.modality` set to `unknown` when a response or its usage is absent.
+[pinned standard per-operation token histograms](https://github.com/open-telemetry/semantic-conventions-genai/blob/d0e74ba6c48bcc4ded473b1828a8212f06b23753/docs/gen-ai/gen-ai-token-metrics.md)
+record `0` when a response or its usage is absent. Standard aggregate usage
+counters record only known positive contributions. The `gen_ai.token.modality`
+value `unknown` describes an unavailable modality breakdown, not missing usage.
 It uses [llm-sketchkit](https://github.com/llm-measurement/llm-sketchkit) to hash
 configured identities, estimate distinct activity, and rank heavy contributors.
 Compatible summary files let [fleetdiff](https://github.com/llm-measurement/fleetdiff)

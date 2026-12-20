@@ -424,8 +424,10 @@ func validateTokenSources(weights WeightsConfig) error {
 func isSensitiveSliceKey(key string) bool {
 	switch key {
 	case "mcp.session.id", "mcp.resource.uri", "jsonrpc.request.id",
-		"request.id", "gen_ai.response.id", "enduser.id", "user.id", "session.id",
-		"gen_ai.conversation.id", "gen_ai.prompt", "gen_ai.request.prompt", "gen_ai.prompt.name",
+		"request.id", "gen_ai.response.id", "enduser.id", "user.id", "llm.user",
+		"metadata.user_api_key_end_user_id", "session.id", "gen_ai.conversation.id",
+		"gen_ai.realtime_session.id", "gen_ai.request.previous_response.id",
+		"gen_ai.prompt", "gen_ai.request.prompt", "gen_ai.prompt.name",
 		"gen_ai.prompt_template.id", "retrieval.doc_id":
 		return true
 	default:

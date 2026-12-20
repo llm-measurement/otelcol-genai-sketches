@@ -5,12 +5,30 @@ more model requests, or because each request used more tokens? Send LiteLLM's
 OTLP spans to this collector, keep your existing backend, and compare its private
 summary exports with fleetdiff.
 
+## Proxy Security
+
+Use a patched LiteLLM proxy. The December 18, 2026
+[security advisories](https://github.com/BerriAI/litellm/security/advisories)
+include credential exposure, admin takeover and incorrect recorded spend.
+[LiteLLM 1.114.2](https://github.com/BerriAI/litellm/releases/tag/v1.114.2)
+is the current stable release checked on December 20 and contains the fixes.
+Keep the patched release's request-body and outbound-URL checks enabled.
+
+The versions in this recipe's compatibility and validation records describe
+historical telemetry, not secure deployment recommendations. The optional
+provenance callback now requires exactly 1.114.2. Eight local mock cases passed
+through the installed callback and real collector; see [Validation](VALIDATION.md).
+The paid provider trial remains suspended pending full-stack revalidation.
+Historical evidence and versioned served-model profiles retain their original
+contracts.
+
 ## Connect An Existing Proxy
 
 ### Prerequisites
 
 Use a checkout of this repository, Go 1.26.12 or later, Make, OpenSSL, and an
-existing LiteLLM proxy matching the [tested scope](#compatibility-scope). Run from the
+existing patched LiteLLM proxy. The [tested scope](#compatibility-scope) records
+historical captures rather than a deployment version recommendation. Run from the
 repository root. Install fleetdiff and prepare a private summary directory before
 starting the collector:
 
@@ -58,14 +76,14 @@ export OTEL_INSTRUMENTATION_GENAI_CAPTURE_MESSAGE_CONTENT=NO_CONTENT
 ```
 
 These loopback endpoints assume both processes run on the same host. LiteLLM
-v1.102.1 registers the callback as `otel`, not `opentelemetry`. Do not enable a
+v1.114.2 registers the callback as `otel`, not `opentelemetry`. Do not enable a
 second tracing callback that records the same model operation into
 this connector. Preserve unrelated existing callbacks as appropriate, but review
 their content-export behavior independently.
 
 ### Capture Source Provenance
 
-For **LiteLLM 1.102.1 only**, this directory includes an opt-in callback for
+For **LiteLLM 1.114.2 only**, this directory includes an opt-in callback for
 non-streaming OpenAI-compatible chat. Place `provenance_callback.py` and
 `usage_provenance.py` together on the proxy's `PYTHONPATH`, for example by mounting
 this directory read-only at `/callbacks` and setting `PYTHONPATH=/callbacks`.
@@ -89,8 +107,8 @@ Streaming, other providers, unsupported response shapes, and oversized responses
 stay unknown. The callback does not guess which streaming fields were estimated.
 It refuses to start with an unreviewed LiteLLM version. The unit tests use a stub
 for the logger base; the separate live test checks real LiteLLM integration.
-Review [the validation record](VALIDATION.md) before enabling this in staging.
-It includes real-provider checks with pinned GPT-4.1 mini, o4-mini, and GPT-5.4
+The [validation record](VALIDATION.md) separates current mock checks from
+historical real-provider checks with pinned GPT-4.1 mini, o4-mini, and GPT-5.4
 snapshots, including retries, interrupted streams, cache reads, and reasoning.
 
 The callback also maps `prompt_tokens_details.cached_tokens` and
@@ -226,10 +244,14 @@ GOWORK=off go test -tags integration ./integration -run TestLiteLLMRecipeOTLPHTT
 
 ## Compatibility Scope
 
-The recipe uses LiteLLM's OpenTelemetry callback at
-[revision 96c008f](https://github.com/BerriAI/litellm/tree/96c008f420a21b6561c51494352a68e49043af48),
-with experimental GenAI conventions and generic OTLP. Live checks used LiteLLM
-1.102.1 and 1.108.1. Test each new version, tracing mode, or vendor preset against your traffic.
+The current recipe targets
+[LiteLLM 1.114.2](https://github.com/BerriAI/litellm/tree/v1.114.2), with
+experimental GenAI conventions and generic OTLP. Its installed SDK callback
+passed eight local mock cases and real-binary collector readback. Historical
+proxy/provider checks used 1.102.1 and 1.108.1. Test each new version, tracing
+mode, or vendor preset against your traffic.
+Current readback uses default request-model attribution; the served-model
+profiles below remain qualified for their named producer versions.
 
 Stock LiteLLM in this path turns absent provider usage into zeros or estimates.
 The opt-in callback records what the provider sent for supported **non-streaming
@@ -243,7 +265,7 @@ origin remains unknown. See [source provenance](../../../docs/USAGE_PROVENANCE.m
 | Cache reads | `gen_ai.usage.cache_read.input_tokens` | Validated non-streaming subset of input |
 | Reasoning tokens | `gen_ai.usage.reasoning.output_tokens` | Validated non-streaming subset of output |
 | Prompt-template contributors | Optional `app.prompt.template` on model spans | Supply this application annotation |
-| Distinct users and `top_users` | `llm.user` on LiteLLM model spans | The recipe maps and ranks it with legacy `enduser.id` and `user.id`; checked against LiteLLM 1.102.1, 1.104.0 and 1.108.1 |
+| Distinct users and `top_users` | `llm.user` on LiteLLM model spans | The recipe maps and ranks it with legacy `enduser.id` and `user.id`; checked on 1.114.2, with historical checks on 1.102.1, 1.104.0 and 1.108.1 |
 | Session contributors | Collector v0.3.0 `topk_keys` and a configured session attribute on model spans | Extend the recipe with [session attribution](../../../docs/TOPK_KEYS.md); MCP session IDs alone do not link model usage |
 
 The synthetic `before.json` and `after.json` fixtures exercise the receiver,

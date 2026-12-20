@@ -58,6 +58,14 @@ known window boundary, record the event, and allow old windows to expire.
 
 ## Compatibility
 
+### Additional Identity Labels In Source Builds
+
+Source builds also reject `llm.user`, `metadata.user_api_key_end_user_id`,
+`gen_ai.realtime_session.id`, and `gen_ai.request.previous_response.id` as raw
+slice labels, even when hashed-field mappings have moved to other attributes.
+Use hashed rankings for identities and bounded, non-sensitive slice labels.
+Default accounting and output bytes are unchanged.
+
 ### Hash-Key And Label Hardening In v0.7.0
 
 Startup now requires a private hash key of at least 32 bytes and refuses the
@@ -265,9 +273,13 @@ change, so operators must keep affected windows separate explicitly. Custom buil
 follow their resolved `x/text` version; check the build's module graph, not just
 the connector module's declared minimum.
 
-### Collector v0.162.0 In Source Builds
+### Collector Pins In Source Builds
 
-The source checkout and collector v0.3.1 use Collector `v0.162.0` / pdata `v1.68.0`.
+The source checkout has mixed, explicit pins: the builder components use
+Collector `v0.162.0`, the connector uses Collector `v0.164.0` / pdata `v1.70.0`,
+and the builder overrides gRPC/HTTP configuration to `v1.71.0` and exporterhelper
+to `v0.164.0`. OpenTelemetry SDK modules are pinned to `v1.47.0`.
+Collector v0.3.1 used Collector `v0.162.0` / pdata `v1.68.0`.
 Published collector v0.3.0 images remain on `v0.161.0` / pdata `v1.67.0`.
 
 Collector Contrib v0.162.0 changes Prometheus label sanitization: names starting
@@ -322,7 +334,7 @@ See [Usage Provenance](USAGE_PROVENANCE.md).
 
 | Surface | Current support |
 | --- | --- |
-| Collector component APIs (source) | OpenTelemetry Collector `v0.162.0` / pdata `v1.68.0` |
+| Collector component APIs (source) | Connector: `v0.164.0` / pdata `v1.70.0`; builder components: `v0.162.0`; transport overrides: `v1.71.0`; exporterhelper: `v0.164.0` |
 | Kubernetes | Chart declares Kubernetes 1.27 or newer |
 | Images | Linux amd64 and arm64 |
 | Configuration | Unknown or invalid connector fields fail startup |

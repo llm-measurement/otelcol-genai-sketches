@@ -73,6 +73,7 @@ class Boundaries(unittest.TestCase):
                                         '--fleetdiff', 'fixture']), \
                      patch.object(run.os, 'umask'), \
                      patch.object(run.subprocess, 'check_output', return_value='fleetdiff v0.2.0 fixture'), \
+                     patch.object(run, 'PAID_TRIAL_SECURITY_HOLD', ''), \
                      patch.object(run, 'private_output', side_effect=ValueError('stop before writes')) as output, \
                      patch.object(run.subprocess, 'run') as process:
                     with self.assertRaisesRegex(ValueError, 'stop before writes'):
@@ -135,6 +136,39 @@ class Boundaries(unittest.TestCase):
             with patch('sys.stderr', new=io.StringIO()), self.assertRaises(SystemExit):
                 run.main()
             process.assert_not_called()
+
+    def test_security_hold_refuses_before_credentials_setup_or_processes(self):
+        for key in ('', 'sk-synthetic-security-control'):
+            with self.subTest(key_present=bool(key)), \
+                 patch('sys.argv', ['run.py', '--run-paid-trial', '--max-estimated-usd', '1',
+                                    '--fleetdiff', 'fixture']), \
+                 patch.dict(os.environ, {'OPENAI_API_KEY': key}, clear=True), \
+                 patch.object(run.os.environ, 'get', wraps=run.os.environ.get) as getenv, \
+                 patch.object(run.shutil, 'which',
+                              side_effect=AssertionError('binary lookup before security refusal')) as lookup, \
+                 patch.object(run.subprocess, 'check_output',
+                              side_effect=AssertionError('process before security refusal')) as version, \
+                 patch.object(run.subprocess, 'run') as process, \
+                 patch.object(run, 'private_output') as output, \
+                 patch.object(run.os, 'umask') as setup, \
+                 patch('sys.stderr', new=io.StringIO()) as stderr:
+                with self.assertRaises(SystemExit) as stopped:
+                    run.main()
+                self.assertEqual(stopped.exception.code, 2)
+                self.assertIn('Paid trial suspended', stderr.getvalue())
+                self.assertIn('LiteLLM 1.114.2', stderr.getvalue())
+                version.assert_not_called()
+                lookup.assert_not_called()
+                self.assertNotIn('OPENAI_API_KEY', [call.args[0] for call in getenv.call_args_list])
+                process.assert_not_called()
+                output.assert_not_called()
+                setup.assert_not_called()
+
+    def test_current_litellm_pin_matches_callback_and_compose(self):
+        image = 'ghcr.io/berriai/litellm@sha256:bbd6a42197374609fba9da8ca2e4a48d96cae2c60662d94ecd4627fe3481bec3'
+        self.assertEqual(run.MANIFEST['litellm_version'], '1.114.2')
+        self.assertEqual(run.MANIFEST['litellm_image'], image)
+        self.assertEqual((run.SOURCE / 'compose.yaml').read_text().count('image: ' + image), 2)
 
 
 class RelayFaults(unittest.TestCase):

@@ -1,5 +1,62 @@
 # LiteLLM Compatibility Check
 
+## Current Release Check (2026-12-20)
+
+LiteLLM **1.114.2 passed 8 of 8 local mock cases** with the actual installed
+provenance callback. Real-binary OTLP/HTTP readback counted eight model attempts,
+415 input and 67 output tokens, two calls with missing usage, 60 cache-read
+tokens and eight reasoning tokens. The user ranking contained one keyed hash
+with exact 402-token bounds; calls with incomplete usage were excluded from
+token-weighted ranking.
+
+| Case | Input / output | Input / output origin |
+| --- | --- | --- |
+| Complete response | 80 / 20 | provider_reported / provider_reported |
+| No usage object | 0 / 0 | unavailable / unavailable |
+| Input only | 80 / 0 | provider_reported / unavailable |
+| Complete stream | 80 / 20 | unknown / unknown |
+| Stream without usage | 15 / 7 | unknown / unknown |
+| Stream with input only | 80 / 0 | unknown / unknown |
+| Genuine zeros | 0 / 0 | provider_reported / provider_reported |
+| Cache/reasoning subsets | 80 / 20 | provider_reported / provider_reported |
+
+Method: native Apple Silicon macOS, Go 1.26.12, Python 3.11, LiteLLM 1.114.2,
+OpenTelemetry Python 1.46.2, this source's collector binary and recipe config.
+The mock implements OpenAI Chat JSON and SSE on loopback. The qualifier starts
+without provider credentials and rejects non-loopback socket connections.
+Content capture is disabled. The raw synthetic prompt and reply were absent
+from model spans. Raw user identity reached the collector only as input;
+metrics, snapshots, summaries and decoded sketches passed the user sentinel
+scan, and user hashes remained absent from metric labels.
+
+The checked-in [capture](captures/1.114.2.json) is an allowlisted projection of
+those eight model spans, with synthetic IDs. Reproduce the callback capture in
+a fresh environment with:
+
+```sh
+cache="${XDG_CACHE_HOME:-$HOME/.cache}/litellm-current-check"
+python3.11 -m venv "$cache/venv"
+"$cache/venv/bin/python" -m pip install \
+  'litellm==1.114.2' 'opentelemetry-sdk==1.46.2'
+env -i PATH="$PATH" HOME="$cache" "$cache/venv/bin/python" -B \
+  examples/integrations/litellm/qualify_litellm.py --output "$cache/fresh-run"
+```
+
+After `make dist`, the real receiver/readback command is:
+
+```sh
+go test -tags integration ./integration -run '^TestLiteLLMRecipeOTLPHTTP$' -count=1 -v
+```
+
+The [1.114.2 image](https://github.com/BerriAI/litellm/releases/tag/v1.114.2)
+also passed cosign verification with the upstream release-workflow identity
+and GitHub Actions OIDC issuer. Its immutable manifest digest is
+`sha256:bbd6a42197374609fba9da8ca2e4a48d96cae2c60662d94ecd4627fe3481bec3`.
+Runtime checks used the installed Python wheel, not that container. Proxy
+authentication, real providers and paid-stack faults were outside this check;
+the paid runner remains suspended. Existing historical tables below are
+unchanged, including their different inferred streaming counts.
+
 ## User Attribution Follow-Up (2026-12-13)
 
 The recipe now reads `llm.user` before its legacy user attributes. The checked

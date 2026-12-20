@@ -18,6 +18,11 @@ import uuid
 SOURCE = Path(__file__).resolve().parent
 REPO = SOURCE.parents[3]
 MANIFEST = json.loads((SOURCE / 'manifest.json').read_text())
+PAID_TRIAL_SECURITY_HOLD = (
+    'Paid trial suspended: LiteLLM 1.114.2 has mock callback qualification, but '
+    'the complete paid stack still requires revalidation. Historical provider '
+    'results remain version-pinned. Offline checks remain available.'
+)
 
 
 def cache_home():
@@ -83,13 +88,16 @@ def main():
     parser.add_argument('--run-paid-trial', action='store_true', help='allow real, billable OpenAI calls')
     parser.add_argument('--max-estimated-usd', type=spending_limit, help='required for a paid run; not a provider spend cap')
     parser.add_argument('--output', type=Path, help='new private directory outside the checkout; default XDG_CACHE_HOME or ~/.cache')
-    parser.add_argument('--fleetdiff', default=shutil.which('fleetdiff'), help='path to the v0.2.0 binary')
+    parser.add_argument('--fleetdiff', help='path to the v0.2.0 binary')
     args = parser.parse_args()
     if not args.run_paid_trial or not args.max_estimated_usd:
         parser.error('Paid calls require --run-paid-trial and --max-estimated-usd')
+    if PAID_TRIAL_SECURITY_HOLD:
+        parser.error(PAID_TRIAL_SECURITY_HOLD)
     key = os.environ.get('OPENAI_API_KEY', '')
     if not key.startswith('sk-') or any(c.isspace() for c in key):
         parser.error('Set OPENAI_API_KEY in the environment; never pass it as an argument')
+    args.fleetdiff = args.fleetdiff or shutil.which('fleetdiff')
     if not args.fleetdiff:
         parser.error('Install fleetdiff v0.2.0 or set --fleetdiff')
     binary = str(Path(args.fleetdiff).resolve())

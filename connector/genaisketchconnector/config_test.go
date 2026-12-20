@@ -143,7 +143,7 @@ func TestValidateRequiresMCPForToolErrors(t *testing.T) {
 }
 
 func TestValidateRejectsIdentityLabelsAfterHashedSourcesMove(t *testing.T) {
-	for _, key := range []string{"request.id", "gen_ai.response.id", "enduser.id", "user.id", "session.id", "gen_ai.conversation.id", "gen_ai.request.prompt", "gen_ai.prompt.name", "gen_ai.prompt_template.id", "retrieval.doc_id"} {
+	for _, key := range []string{"request.id", "gen_ai.response.id", "enduser.id", "user.id", "llm.user", "metadata.user_api_key_end_user_id", "session.id", "gen_ai.conversation.id", "gen_ai.realtime_session.id", "gen_ai.request.previous_response.id", "gen_ai.request.prompt", "gen_ai.prompt.name", "gen_ai.prompt_template.id", "retrieval.doc_id"} {
 		t.Run(key, func(t *testing.T) {
 			cfg := defaultConfig()
 			for name, field := range cfg.Fields {
