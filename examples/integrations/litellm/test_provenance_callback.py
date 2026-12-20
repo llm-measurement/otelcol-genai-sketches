@@ -22,7 +22,7 @@ spec = importlib.util.spec_from_file_location(
     'tested_provenance_callback', pathlib.Path(__file__).with_name('provenance_callback.py'))
 callback_module = importlib.util.module_from_spec(spec)
 with patch.dict('sys.modules', {'litellm.integrations.opentelemetry': module}), \
-        patch('importlib.metadata.version', return_value='1.102.1'):
+        patch('importlib.metadata.version', return_value='1.114.2'):
     spec.loader.exec_module(callback_module)
 
 
@@ -84,9 +84,10 @@ class CallbackTests(unittest.TestCase):
         self.assertEqual(self.attributes(kwargs), ['unknown'] * 2)
 
     def test_version_is_pinned(self):
-        with patch.object(callback_module, 'version', return_value='unreviewed'):
-            with self.assertRaises(RuntimeError):
-                callback_module.ProvenanceOpenTelemetry()
+        for version in ('1.102.1', '1.104.0', '1.114.1', 'unreviewed'):
+            with self.subTest(version=version), patch.object(callback_module, 'version', return_value=version):
+                with self.assertRaises(RuntimeError):
+                    callback_module.ProvenanceOpenTelemetry()
 
     def test_subsets_and_retry_reset(self):
         fixture = json.loads(pathlib.Path(__file__).with_name('subset-cases.json').read_text())

@@ -29,8 +29,8 @@
     "retry429_enabled",
     "timeout_enabled"
   ],
-  "litellm_version": "1.102.1",
-  "litellm_image": "ghcr.io/berriai/litellm@sha256:87f34979b9f8cb274fac90ca8a4fdda07d8480de22755562a26adeb95ce20d02",
+  "litellm_version": "1.114.2",
+  "litellm_image": "ghcr.io/berriai/litellm@sha256:bbd6a42197374609fba9da8ca2e4a48d96cae2c60662d94ecd4627fe3481bec3",
   "collector_version": "0.2.0",
   "collector_image": "ghcr.io/llm-measurement/otelcol-genai-sketches@sha256:a990c08f29dda3b33b11771fb87788a5c4ba2a2ea3dbf991e94876c5d274800b",
   "fleetdiff_version": "0.2.0",

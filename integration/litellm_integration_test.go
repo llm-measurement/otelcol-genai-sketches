@@ -31,7 +31,7 @@ func TestLiteLLMRecipeOTLPHTTP(t *testing.T) {
 	root := repoRoot(t)
 	binary := filepath.Join(root, "dist", "otelcol-genai-sketches")
 	requireExecutable(t, binary)
-	for i, name := range []string{"before", "after", "subsets", "llm-user"} {
+	for i, name := range []string{"before", "after", "subsets", "llm-user", "current-capture"} {
 		t.Run(name, func(t *testing.T) {
 			dir := t.TempDir()
 			if err := os.Chmod(dir, 0700); err != nil {
@@ -82,6 +82,9 @@ func TestLiteLLMRecipeOTLPHTTP(t *testing.T) {
 				fixture := name
 				if name == "llm-user" {
 					fixture = "before"
+				}
+				if name == "current-capture" {
+					fixture = filepath.Join("captures", "1.114.2")
 				}
 				data, err = os.ReadFile(filepath.Join(base, fixture+".json"))
 			}
@@ -134,8 +137,8 @@ func TestLiteLLMRecipeOTLPHTTP(t *testing.T) {
 			if json.Unmarshal(body, &accepted) != nil || len(accepted.Partial) > 0 && string(accepted.Partial) != "{}" {
 				t.Fatal("OTLP partial acceptance")
 			}
-			doc := waitSummary(t, dir, []uint64{2, 3, 8, 2}[i])
-			if doc.Counters["input_tokens"] != []uint64{160, 480, 3710, 160}[i] || doc.Counters["output_tokens"] != []uint64{40, 80, 185, 40}[i] || doc.Counters["missing_token_usage"] != []uint64{0, 1, 0, 0}[i] {
+			doc := waitSummary(t, dir, []uint64{2, 3, 8, 2, 8}[i])
+			if doc.Counters["input_tokens"] != []uint64{160, 480, 3710, 160, 415}[i] || doc.Counters["output_tokens"] != []uint64{40, 80, 185, 40, 67}[i] || doc.Counters["missing_token_usage"] != []uint64{0, 1, 0, 0, 2}[i] {
 				t.Fatal(doc.Counters)
 			}
 			metrics := scrapeEventually(t, prom, regexp.MustCompile(`gen_ai_sketch_requests_total`))
@@ -165,6 +168,18 @@ func TestLiteLLMRecipeOTLPHTTP(t *testing.T) {
 					if !pattern.MatchString(metrics) {
 						t.Fatalf("missing fixed provenance series: %s", source)
 					}
+				}
+			} else if name == "current-capture" {
+				if doc.Counters["cache_read_input_tokens"] != 60 || doc.Counters["reasoning_output_tokens"] != 8 {
+					t.Fatal("current LiteLLM subset capture changed", doc.Counters)
+				}
+				users, err := frequentitems.Parse(doc.Sketches["top_users"].Data)
+				if err != nil {
+					t.Fatal(err)
+				}
+				items, err := users.FrequentItems(frequentitems.NoFalseNegatives)
+				if err != nil || len(items) != 1 || users.TotalWeight() != 402 || items[0].LowerBound != 402 || items[0].UpperBound != 402 {
+					t.Fatal("current LiteLLM user ranking changed")
 				}
 			} else {
 				if doc.Counters["cache_read_input_tokens"] != 3132 || doc.Counters["reasoning_output_tokens"] != 72 {

@@ -10,6 +10,12 @@ commit [`d0e74ba`](https://github.com/open-telemetry/semantic-conventions-genai/
 GenAI and MCP definitions live in that repository; these conventions remain in
 development, so this connector pins its own accounting behavior.
 
+Upstream was rechecked on 2026-12-20. V0.1.0 remains the latest standalone
+GenAI release; the core semantic-conventions release number does not replace
+the separate GenAI contract. Unreleased upstream changes below describe commit
+[`2c35770`](https://github.com/open-telemetry/semantic-conventions-genai/tree/2c35770e684f65ff2eb5f84328e7360cd824d8d3),
+not a new connector accounting profile.
+
 ## Root Invocations
 
 V0.1.0 folds workflows and framework entrypoints into the
@@ -112,7 +118,11 @@ is a model request under the default operation filter.
 
 The connector's optional tool-error summaries use `gen_ai.tool.name` and
 `error.type`, including upstream's `tool_error` value for an unsuccessful tool
-result. It does not parse raw tool results or infer errors from RPC codes.
+result. Unreleased upstream main changes this value to `_OTHER`
+([change](https://github.com/open-telemetry/semantic-conventions-genai/blob/2c35770e684f65ff2eb5f84328e7360cd824d8d3/changelog.d/759.breaking.md)).
+The connector reads the supplied value without rewriting either form; ranked
+error signatures therefore depend on the instrumentation version. It does not
+parse raw tool results or infer errors from RPC codes.
 Instrumentation must supply `error.type` for that summary.
 
 ## Limits
@@ -125,8 +135,11 @@ Instrumentation must supply `error.type` for that summary.
   Neither standard instrument identifies those calls as missing usage; see the
   pinned [usage counters and histograms](https://github.com/open-telemetry/semantic-conventions-genai/blob/d0e74ba6c48bcc4ded473b1828a8212f06b23753/docs/gen-ai/gen-ai-token-metrics.md#inference-token-metrics).
 - An invocation under an HTTP or other parent is not parentless, so the new count
-  excludes it. A semantic conversation-root marker remains a separate upstream
-  question ([#356](https://github.com/open-telemetry/semantic-conventions-genai/issues/356)).
+  excludes it. Unreleased upstream main defines
+  [`gen_ai.agent.invocation.root`](https://github.com/open-telemetry/semantic-conventions-genai/blob/2c35770e684f65ff2eb5f84328e7360cd824d8d3/model/gen-ai/registry.yaml#L561-L581)
+  for an outermost same-process invocation, including one under an HTTP parent.
+  This connector keeps its explicit parentless rule; adopting that marker would
+  require a separate accounting profile rather than silently changing totals.
 - Counts describe exported spans and remain subject to sampling. If both a
   gateway and provider emit inference spans with the same operation, the default
   filter counts both; it does not deduplicate across services. Select one

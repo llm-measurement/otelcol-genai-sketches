@@ -8,7 +8,26 @@ cache reads, reasoning tokens, and an inert tool call with a follow-up.
 The runner starts an isolated test stack. Use its results to review the callback
 and accounting settings in your own deployment.
 
-## Run Locally
+## Paid Validation Pending
+
+Paid execution remains suspended. The current trial pins patched LiteLLM
+1.114.2 at verified image digest
+`sha256:bbd6a42197374609fba9da8ca2e4a48d96cae2c60662d94ecd4627fe3481bec3`.
+Eight installed-callback mock cases and collector readback passed; the complete
+paid stack still requires revalidation.
+The runner refuses before reading the provider credential, checking binaries,
+creating evidence directories or starting Docker. There is no CLI or environment
+override for this hold. The [free checks](#free-checks) remain available.
+
+The LiteLLM image and callback pins are updated together. Other component pins
+and historical validation records retain their original versions. Resuming paid
+execution requires full-stack accounting validation, not just an image update.
+
+## Historical Run Instructions
+
+The following instructions document the original experiment. The paid command
+now reports the security hold instead of running; do not provision credentials
+for it.
 
 Requirements: Python 3.10+, Docker with Compose v2.6+ and Linux containers, and
 [Fleetdiff v0.2.0](https://github.com/llm-measurement/fleetdiff/releases/tag/v0.2.0)

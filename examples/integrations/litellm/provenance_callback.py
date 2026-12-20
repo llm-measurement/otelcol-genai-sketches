@@ -13,8 +13,8 @@ _MAX_RESPONSE_CHARS = 1_048_576
 
 class ProvenanceOpenTelemetry(OpenTelemetry):
     def __init__(self, *args, **kwargs):
-        if version('litellm') != '1.102.1':
-            raise RuntimeError('usage provenance callback requires LiteLLM 1.102.1')
+        if version('litellm') != '1.114.2':
+            raise RuntimeError('usage provenance callback requires LiteLLM 1.114.2')
         super().__init__(*args, **kwargs)
 
     def log_pre_api_call(self, model, messages, kwargs):

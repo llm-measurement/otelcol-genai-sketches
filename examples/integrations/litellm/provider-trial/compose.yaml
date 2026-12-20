@@ -10,7 +10,7 @@ x-restricted: &restricted
 services:
   relay:
     <<: *restricted
-    image: ghcr.io/berriai/litellm@sha256:87f34979b9f8cb274fac90ca8a4fdda07d8480de22755562a26adeb95ce20d02
+    image: ghcr.io/berriai/litellm@sha256:bbd6a42197374609fba9da8ca2e4a48d96cae2c60662d94ecd4627fe3481bec3
     user: '${TRIAL_UID:?use run.py}:${TRIAL_GID:?use run.py}'
     entrypoint: [python, /config/relay.py]
     networks: [test, egress]
@@ -34,7 +34,7 @@ services:
       - ${TRIAL_OUTPUT:?use run.py}/summaries:/summaries
   proxy:
     <<: *restricted
-    image: ghcr.io/berriai/litellm@sha256:87f34979b9f8cb274fac90ca8a4fdda07d8480de22755562a26adeb95ce20d02
+    image: ghcr.io/berriai/litellm@sha256:bbd6a42197374609fba9da8ca2e4a48d96cae2c60662d94ecd4627fe3481bec3
     user: '65532:65532'
     entrypoint: [litellm]
     command: [--config, /config/litellm.yaml, --port, '4000', --host, 0.0.0.0]
