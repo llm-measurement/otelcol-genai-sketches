@@ -686,6 +686,11 @@ func waitForOutputEventually(t *testing.T, output *collectorOutput, pattern *reg
 		if !pattern.MatchString(body) {
 			return fmt.Errorf("output pattern %q not found in:\n%s", pattern.String(), body)
 		}
+		// A pipe read may contain the matching prefix before its JSON record ends.
+		// Wait for the whole capture; never discard an incomplete private tail.
+		if !strings.HasSuffix(body, "\n") {
+			return fmt.Errorf("collector output ends in an incomplete log record")
+		}
 		return nil
 	})
 	return body
