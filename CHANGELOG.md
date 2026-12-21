@@ -2,6 +2,15 @@
 
 Notable user-visible changes are recorded here.
 
+## Helm chart 0.9.0
+
+Pin the published, signed collector v0.9.0 image index by digest. This brings
+the fixes for six vulnerabilities that affect v0.8.0, and the stricter
+identity-label check, to stable-chart installations. Chart configuration and
+feature defaults remain unchanged.
+
+See the [chart release notes](docs/releases/chart-v0.9.0.md).
+
 ## v0.9.0 / Intermediate Helm chart 0.9.0-rc.1
 
 Fix six vulnerabilities that affect v0.8.0, and refuse four more raw identity
