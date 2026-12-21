@@ -127,7 +127,7 @@ func metricWitness(data []byte, probeModel string) (bool, error) {
 	parser := expfmt.NewTextParser(model.LegacyValidation)
 	families, err := parser.TextToMetricFamilies(bytes.NewReader(data))
 	if err != nil {
-		return false, errors.New("Prometheus evidence cannot be parsed")
+		return false, errors.New("cannot parse Prometheus evidence")
 	}
 	for _, metric := range families["gen_ai_sketch_requests_total"].GetMetric() {
 		value := metric.GetCounter().GetValue()
