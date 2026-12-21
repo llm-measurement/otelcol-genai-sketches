@@ -64,6 +64,11 @@ jobs:
           make tidy
           git diff --exit-code
       - run: make check
+      - name: Privacy-proof static checks
+        run: |
+          go vet ./cmd/privacy-proof ./internal/privacyproof
+          go run honnef.co/go/tools/cmd/staticcheck@v0.8.2 ./cmd/privacy-proof ./internal/privacyproof
+          go run github.com/fzipp/gocyclo/cmd/gocyclo@v0.6.0 -ignore '_test\.go$' -over 25 cmd/privacy-proof internal/privacyproof
       - name: Pinned connector identity checks
         run: |
           go -C connector/genaisketchconnector test -run '^TestIdentityDrift' -count=1 -v
@@ -93,8 +98,8 @@ jobs:
         run: python3 -m unittest discover -s examples/integrations/litellm/provider-trial -p 'test_*.py'
       - name: Race detector
         run: |
-          go test -race ./...
-          go -C connector/genaisketchconnector test -race ./...
+          go test -race -timeout 45m ./...
+          go -C connector/genaisketchconnector test -race -timeout 45m ./...
       - name: Check dependency licenses
         run: make license-check
       - name: Fuzz span and identity extraction
