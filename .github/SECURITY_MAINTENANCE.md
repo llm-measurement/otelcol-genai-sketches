@@ -20,7 +20,7 @@ No new App credentials or personal access token are needed.
    `shasum -a 256 update.patch` and compare it to `patch_sha256`.
 3. Start a clean branch from current `origin/main`. Confirm its commit matches
    `base_sha`; if main has moved, rerun the updater on main. Review upstream
-   release notes and every patch hunk. Check that only the six dependency files
+   release notes and every patch hunk. Check that only the eight dependency files
    listed in `scripts/prepare_otel_update.py` change. Artifacts are proposed
    changes, not trusted executable instructions.
 4. Set `PATCH` to the downloaded patch's absolute path, then check and apply it:
@@ -33,7 +33,8 @@ No new App credentials or personal access token are needed.
    git diff --check
    git diff
    git add -- otel.version builder.yaml go.mod go.sum \
-     connector/genaisketchconnector/go.mod connector/genaisketchconnector/go.sum
+     connector/genaisketchconnector/go.mod connector/genaisketchconnector/go.sum \
+     converter/otlphttpkeepaliveconverter/go.mod converter/otlphttpkeepaliveconverter/go.sum
    git commit -s -S -m "Update OpenTelemetry Collector dependencies"
    ```
 

@@ -2,8 +2,8 @@
 
 This opt-in recipe keeps raw identity and accounting inputs local to `genaisketch`
 while sending an attribute-restricted copy to an existing OTLP gRPC backend.
-It uses contrib `redactionprocessor` **v0.162.0**, matching this distribution.
-It does not upgrade the distribution or change the default shadow-mode examples.
+It uses contrib `redactionprocessor` **v0.167.0**, matching this distribution.
+It does not change the default shadow-mode examples.
 
 ```text
                         -> batch/sketches -> genaisketch -> Prometheus / summaries
@@ -56,13 +56,14 @@ session, prompt/message, document, email, authorization, and custom attributes.
 The same allowlist applies to resource, instrumentation-scope, span, and event
 attributes. Do not broaden it to preserve raw request/response IDs or identity
 fields. `summary: silent` avoids adding diagnostic key-name attributes.
+Keep it silent on this egress branch: v0.167.0 also strips upstream redaction
+summary attributes in silent mode, rather than trusting caller-supplied values.
 
 The implementation was checked against the pinned upstream
-[README](https://github.com/open-telemetry/opentelemetry-collector-contrib/blob/processor/redactionprocessor/v0.162.0/processor/redactionprocessor/README.md),
-[processor.go](https://github.com/open-telemetry/opentelemetry-collector-contrib/blob/processor/redactionprocessor/v0.162.0/processor/redactionprocessor/processor.go),
-[config.go](https://github.com/open-telemetry/opentelemetry-collector-contrib/blob/processor/redactionprocessor/v0.162.0/processor/redactionprocessor/config.go),
-and [factory.go](https://github.com/open-telemetry/opentelemetry-collector-contrib/blob/processor/redactionprocessor/v0.162.0/processor/redactionprocessor/factory.go).
-Module tag commit: `ae8c507510f48f433ab47dd1c6b01a59d6c388b5`.
+[README](https://github.com/open-telemetry/opentelemetry-collector-contrib/blob/v0.167.0/processor/redactionprocessor/README.md),
+[processor.go](https://github.com/open-telemetry/opentelemetry-collector-contrib/blob/v0.167.0/processor/redactionprocessor/processor.go),
+[config.go](https://github.com/open-telemetry/opentelemetry-collector-contrib/blob/v0.167.0/processor/redactionprocessor/config.go),
+and [factory.go](https://github.com/open-telemetry/opentelemetry-collector-contrib/blob/v0.167.0/processor/redactionprocessor/factory.go).
 
 | Pinned code path | Behavior with this recipe |
 | --- | --- |

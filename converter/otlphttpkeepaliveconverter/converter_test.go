@@ -100,3 +100,24 @@ func TestConvertRejectsMalformedBoolean(t *testing.T) {
 		t.Fatalf("error = %v, want legacy field path", err)
 	}
 }
+
+func TestCollectorConverterFactoryCompatibility(t *testing.T) {
+	convert := NewFactory().Create(confmap.ConverterSettings{})
+	conf := confmap.NewFromStringMap(map[string]any{"receivers": map[string]any{
+		"otlp": map[string]any{"protocols": map[string]any{"http": map[string]any{
+			"keep_alives_enabled": false, "idle_timeout": "15s",
+		}}},
+	}})
+	for range 2 {
+		if err := convert.Convert(context.Background(), conf); err != nil {
+			t.Fatal(err)
+		}
+	}
+	base := "receivers::otlp::protocols::http"
+	if conf.IsSet(base+"::keep_alives_enabled") || conf.IsSet(base+"::idle_timeout") {
+		t.Fatal("factory-created converter retained legacy fields")
+	}
+	if got := conf.Get(base + "::keepalive"); !reflect.DeepEqual(got, map[string]any{"enabled": false, "idle_timeout": "15s"}) {
+		t.Fatalf("converted keepalive = %#v", got)
+	}
+}

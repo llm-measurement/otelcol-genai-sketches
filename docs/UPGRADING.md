@@ -275,10 +275,29 @@ the connector module's declared minimum.
 
 ### Collector Pins In Source Builds
 
-The source checkout has mixed, explicit pins: the builder components use
-Collector `v0.162.0`, the connector uses Collector `v0.164.0` / pdata `v1.70.0`,
-and the builder overrides gRPC/HTTP configuration to `v1.71.0` and exporterhelper
-to `v0.164.0`. OpenTelemetry SDK modules are pinned to `v1.47.0`.
+The source checkout uses matching Collector core and Contrib `v0.167.0`, with
+stable Collector APIs, pdata, configuration converter and OTLP receiver at
+`v1.73.0`. Go remains `1.26.12`. This source update does not change the
+distribution version or any published image/chart.
+
+The matching release requirements supersede all previous builder security
+replacements: configgrpc/confighttp `v1.73.0`, exporterhelper `v0.167.0`,
+OpenTelemetry Go `v1.48.0`, compress `v1.20.5`, Prometheus common `v0.74.0`,
+gRPC `v1.85.0`, x/crypto `v0.60.0` and x/net `v0.64.0`. The real-binary
+`TestCollectorUpgradeRuntimeModules` regression checks release alignment and
+the former security floors; vulnerability scans must still qualify each build.
+
+Collector v0.167.0 deprecates the batch processor but still accepts existing
+pipelines. The bundled configuration converter continues accepting legacy
+OTLP/HTTP keepalive fields. Server TLS must use `client_ca_file` for client
+trust, not `ca_file`. Prometheus configurations must use `translation_strategy`
+instead of the removed `add_metric_suffixes`; the checked-in configurations
+already do. Resource identity attributes now remain on `target_info` by
+default. Review custom configurations and matching queries against the
+[core](https://github.com/open-telemetry/opentelemetry-collector/releases/tag/v0.167.0)
+and [Contrib](https://github.com/open-telemetry/opentelemetry-collector-contrib/releases/tag/v0.167.0)
+release notes before rollout.
+
 Collector v0.3.1 used Collector `v0.162.0` / pdata `v1.68.0`.
 Published collector v0.3.0 images remain on `v0.161.0` / pdata `v1.67.0`.
 
@@ -334,7 +353,7 @@ See [Usage Provenance](USAGE_PROVENANCE.md).
 
 | Surface | Current support |
 | --- | --- |
-| Collector component APIs (source) | Connector: `v0.164.0` / pdata `v1.70.0`; builder components: `v0.162.0`; transport overrides: `v1.71.0`; exporterhelper: `v0.164.0` |
+| Collector component APIs (source) | Core/Contrib: `v0.167.0`; stable APIs, pdata, confmap and OTLP receiver: `v1.73.0`; Go: `1.26.12` |
 | Kubernetes | Chart declares Kubernetes 1.27 or newer |
 | Images | Linux amd64 and arm64 |
 | Configuration | Unknown or invalid connector fields fail startup |
