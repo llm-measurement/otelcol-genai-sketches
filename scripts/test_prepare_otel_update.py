@@ -14,6 +14,39 @@ from unittest.mock import patch
 from prepare_otel_update import FILES, prepare
 
 
+class PrepareModuleUpdateTest(unittest.TestCase):
+    def test_converter_updates_are_packaged_without_git_writes(self):
+        with tempfile.TemporaryDirectory() as directory:
+            original = Path.cwd()
+            self.addCleanup(os.chdir, original)
+            os.chdir(directory)
+            changed = [
+                "converter/otlphttpkeepaliveconverter/go.mod",
+                "converter/otlphttpkeepaliveconverter/go.sum",
+            ]
+            for name in changed:
+                self.assertIn(name, FILES)
+                target = Path(name)
+                target.parent.mkdir(parents=True, exist_ok=True)
+                target.write_text("updated\n")
+            Path("otel.version").write_text("v0.167.0\n")
+
+            def read_git(*args):
+                if args == ("diff", "--name-only", "-z", "HEAD"):
+                    return ("\0".join(changed) + "\0").encode()
+                if args[0] == "rev-parse":
+                    return b"synthetic-base\n"
+                if "--binary" in args:
+                    self.assertTrue(set(changed).issubset(args))
+                    return b"synthetic-patch"
+                return b""
+
+            with patch("prepare_otel_update.git", side_effect=read_git):
+                self.assertTrue(prepare(Path("artifact")))
+            manifest = json.loads(Path("artifact/manifest.json").read_text())
+            self.assertEqual(manifest["files"], changed)
+
+
 class PrepareUpdateTest(unittest.TestCase):
     def setUp(self):
         temporary = tempfile.TemporaryDirectory()
@@ -77,7 +110,7 @@ class PrepareUpdateTest(unittest.TestCase):
         self.git("apply", str(self.out / "update.patch"))
         self.assertEqual({name: Path(name).read_bytes() for name in FILES}, expected)
 
-    def test_all_six_allowed_files(self):
+    def test_all_allowed_module_files(self):
         for name in FILES:
             Path(name).write_text(
                 "v0.161.0\n" if name == "otel.version" else "updated\n"

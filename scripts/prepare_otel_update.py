@@ -18,6 +18,8 @@ FILES = (
     "go.sum",
     "connector/genaisketchconnector/go.mod",
     "connector/genaisketchconnector/go.sum",
+    "converter/otlphttpkeepaliveconverter/go.mod",
+    "converter/otlphttpkeepaliveconverter/go.sum",
 )
 
 

@@ -8,6 +8,8 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"os/exec"
+	"path/filepath"
 	"regexp"
 	"strings"
 
@@ -65,11 +67,26 @@ func run() error {
 		return fmt.Errorf("usage: go run ./scripts/collector-version v0.MINOR.PATCH | --distribution VERSION OUTPUT | --release-chart TAG | --chart-oci-config")
 	}
 	target := os.Args[1]
+	if !regexp.MustCompile(`^v0\.[0-9]+\.[0-9]+$`).MatchString(target) {
+		return fmt.Errorf("expected a stable Collector v0 release, got %q", target)
+	}
+	metadata, err := exec.Command("go", "mod", "download", "-json", "go.opentelemetry.io/collector@"+target).Output()
+	if err != nil {
+		return fmt.Errorf("download Collector release metadata: %w", err)
+	}
+	var module struct{ Dir string }
+	if err := json.Unmarshal(metadata, &module); err != nil || module.Dir == "" {
+		return fmt.Errorf("invalid Collector module metadata: %s", metadata)
+	}
+	versions, err := os.ReadFile(filepath.Join(module.Dir, "versions.yaml"))
+	if err != nil {
+		return err
+	}
 	data, err := os.ReadFile("builder.yaml")
 	if err != nil {
 		return err
 	}
-	updated, err := updateManifest(data, target)
+	updated, err := updateManifest(data, target, versions)
 	if err != nil {
 		return err
 	}
@@ -148,9 +165,27 @@ func distributionManifest(data []byte, version string) ([]byte, error) {
 	return yaml.Marshal(manifest)
 }
 
-func updateManifest(data []byte, target string) ([]byte, error) {
+func updateManifest(data []byte, target string, versions []byte) ([]byte, error) {
 	if !regexp.MustCompile(`^v0\.[0-9]+\.[0-9]+$`).MatchString(target) {
 		return nil, fmt.Errorf("expected a stable Collector v0 release, got %q", target)
+	}
+	var release struct {
+		Sets map[string]struct {
+			Version string   `yaml:"version"`
+			Modules []string `yaml:"modules"`
+		} `yaml:"module-sets"`
+	}
+	if err := yaml.Unmarshal(versions, &release); err != nil {
+		return nil, err
+	}
+	if release.Sets["beta"].Version != target {
+		return nil, fmt.Errorf("Collector module map does not match %s", target)
+	}
+	modules := make(map[string]string)
+	for _, set := range release.Sets {
+		for _, module := range set.Modules {
+			modules[module] = set.Version
+		}
 	}
 	var doc yaml.Node
 	if err := yaml.Unmarshal(data, &doc); err != nil {
@@ -169,11 +204,15 @@ func updateManifest(data []byte, target string) ([]byte, error) {
 				}
 				if key == "gomod" && value.Kind == yaml.ScalarNode {
 					parts := strings.Fields(value.Value)
-					if len(parts) == 2 && strings.HasPrefix(parts[1], "v0.") &&
-						(strings.HasPrefix(parts[0], "go.opentelemetry.io/collector/") ||
-							strings.HasPrefix(parts[0], "github.com/open-telemetry/opentelemetry-collector-contrib/")) {
-						value.Value = parts[0] + " " + target
-						components++
+					if len(parts) == 2 {
+						version := modules[parts[0]]
+						if strings.HasPrefix(parts[0], "github.com/open-telemetry/opentelemetry-collector-contrib/") && strings.HasPrefix(parts[1], "v0.") {
+							version = target
+						}
+						if version != "" {
+							value.Value = parts[0] + " " + version
+							components++
+						}
 					}
 				}
 			}

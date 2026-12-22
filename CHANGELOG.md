@@ -9,6 +9,12 @@ Notable user-visible changes are recorded here.
   forwarded trace copy. Unreadable, missing or stale evidence fails the check.
 - Include contrib `redactionprocessor` and an opt-in allowlisted backend-copy
   recipe. Keep the original sketch inputs and default forwarding unchanged.
+- Align source builds with OpenTelemetry Collector core/Contrib v0.167.0 and
+  stable APIs/pdata v1.73.0, including the now-stable OTLP receiver. Keep Go
+  1.26.12 and the distribution version unchanged; remove superseded security
+  replacements after checking their resolved dependency floors.
+- Follow upstream stable-module transitions in the updater, including the root
+  privacy command's pdata codec and the local HTTP configuration converter.
 
 ## Helm chart 0.9.0
 

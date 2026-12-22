@@ -8,7 +8,6 @@ import (
 	"os"
 	"os/exec"
 	"reflect"
-	"slices"
 	"strings"
 	"testing"
 
@@ -48,31 +47,24 @@ func TestDistributionRuntimeDependencyPins(t *testing.T) {
 		}
 		return resolved.Version
 	}
-	for _, module := range []string{"github.com/prometheus/common", "google.golang.org/grpc"} {
-		want := module + " => " + module + " " + version("../..", module)
-		found := false
-		for _, replace := range manifest.Replaces {
-			found = found || replace == want
-		}
-		if !found {
-			t.Errorf("distribution must pin the root dependency: %s", want)
-		}
-	}
-	// Runtime overrides leave the separate root tooling and test graph unchanged.
-	for _, pin := range []string{
-		"go.opentelemetry.io/collector/config/configgrpc => go.opentelemetry.io/collector/config/configgrpc v1.71.0",
-		"go.opentelemetry.io/collector/config/confighttp => go.opentelemetry.io/collector/config/confighttp v1.71.0",
-		"go.opentelemetry.io/collector/exporter/exporterhelper => go.opentelemetry.io/collector/exporter/exporterhelper v0.164.0",
-		"golang.org/x/crypto => golang.org/x/crypto v0.59.0",
-		"golang.org/x/net => golang.org/x/net v0.64.0",
-	} {
-		if !slices.Contains(manifest.Replaces, pin) {
-			t.Errorf("distribution missing reviewed runtime override: %s", pin)
-		}
+	if len(manifest.Replaces) != 0 {
+		t.Errorf("v0.167.0 must not retain superseded runtime overrides: %v", manifest.Replaces)
 	}
 	const sketchkit = "github.com/llm-measurement/llm-sketchkit"
 	if version("../..", sketchkit) != version("../../connector/genaisketchconnector", sketchkit) {
 		t.Errorf("root and connector dependency differs: %s", sketchkit)
+	}
+}
+
+func TestUpdaterKeepsPrivacyCodecAligned(t *testing.T) {
+	data, err := os.ReadFile("../update_otel_collector.sh")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, command := range []string{`go get "go.opentelemetry.io/collector/pdata@${stable}"`, `go -C converter/otlphttpkeepaliveconverter get "go.opentelemetry.io/collector/confmap@${stable}"`} {
+		if strings.Count(string(data), command) != 1 {
+			t.Fatal("updater lost a stable API consumer", command)
+		}
 	}
 }
 
@@ -86,7 +78,19 @@ func TestUpdateAllCollectorComponents(t *testing.T) {
 		t.Fatal(err)
 	}
 	current := strings.TrimSpace(string(version))
-	updated, err := updateManifest(data, "v0.999.0")
+	versions := []byte(`module-sets:
+  stable:
+    version: v1.999.0
+    modules: [go.opentelemetry.io/collector/receiver/otlpreceiver]
+  beta:
+    version: v0.999.0
+    modules:
+      - go.opentelemetry.io/collector/processor/batchprocessor
+      - go.opentelemetry.io/collector/processor/memorylimiterprocessor
+      - go.opentelemetry.io/collector/exporter/otlpexporter
+      - go.opentelemetry.io/collector/exporter/otlphttpexporter
+`)
+	updated, err := updateManifest(data, "v0.999.0", versions)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -104,10 +108,14 @@ func TestUpdateAllCollectorComponents(t *testing.T) {
 		original := before[section].([]any)
 		for i, entry := range after[section].([]any) {
 			old := original[i].(map[string]any)["gomod"].(string)
-			if !strings.HasSuffix(old, " "+current) {
+			stable := strings.HasPrefix(old, "go.opentelemetry.io/collector/receiver/otlpreceiver ")
+			if !stable && !strings.HasSuffix(old, " "+current) {
 				t.Fatalf("component version differs from otel.version: %s", old)
 			}
-			want := strings.TrimSuffix(old, current) + "v0.999.0"
+			want := strings.Fields(old)[0] + " v0.999.0"
+			if stable {
+				want = strings.Fields(old)[0] + " v1.999.0"
+			}
 			if got := entry.(map[string]any)["gomod"]; got != want {
 				t.Fatalf("component = %v, want %s", got, want)
 			}
@@ -183,7 +191,8 @@ processors:
   - gomod: go.opentelemetry.io/collector/processor/stableprocessor v1.2.0
   - gomod: example.com/external/processor v0.160.0
 `)
-	updated, err := updateManifest(data, "v0.161.0")
+	versions := []byte("module-sets:\n  beta:\n    version: v0.161.0\n    modules: [go.opentelemetry.io/collector/processor/newprocessor]\n")
+	updated, err := updateManifest(data, "v0.161.0", versions)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -196,13 +205,27 @@ processors:
 
 func TestUpdateRejectsInvalidInput(t *testing.T) {
 	for _, target := range []string{"latest", "v0.161.0-rc.1", "v1.0.0", "v0.1.0\n"} {
-		if _, err := updateManifest(nil, target); err == nil {
+		if _, err := updateManifest(nil, target, nil); err == nil {
 			t.Fatalf("accepted target %q", target)
 		}
 	}
 	for _, data := range []string{"[", "{}", "dist: {otelcol_version: 0.160.0}"} {
-		if _, err := updateManifest([]byte(data), "v0.161.0"); err == nil {
+		if _, err := updateManifest([]byte(data), "v0.161.0", []byte("module-sets: {beta: {version: v0.161.0}}")); err == nil {
 			t.Fatalf("accepted manifest %q", data)
+		}
+	}
+}
+
+func TestUpdateReceiverStableTransition(t *testing.T) {
+	versions := []byte("module-sets:\n  stable:\n    version: v1.73.0\n    modules: [go.opentelemetry.io/collector/receiver/otlpreceiver]\n  beta:\n    version: v0.167.0\n")
+	for _, old := range []string{"v0.162.0", "v1.73.0"} {
+		data := []byte("dist: {otelcol_version: 0.162.0}\nreceivers:\n  - gomod: go.opentelemetry.io/collector/receiver/otlpreceiver " + old + "\n")
+		updated, err := updateManifest(data, "v0.167.0", versions)
+		if err != nil || !strings.Contains(string(updated), "otlpreceiver v1.73.0") {
+			t.Fatalf("stable receiver from %s: %s, %v", old, updated, err)
+		}
+		if _, err := updateManifest(data, "v0.168.0", versions); err == nil {
+			t.Fatal("accepted a mismatched release module map")
 		}
 	}
 }

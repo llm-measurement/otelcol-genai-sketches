@@ -199,6 +199,7 @@ func TestRedactionAttributeCoverage(t *testing.T) {
 	rs := request.ResourceSpans[0]
 	scope := rs.ScopeSpans[0]
 	span := scope.Spans[0]
+	span.Attributes = append(span.Attributes, stringKV("redaction.redacted.keys", probe.Values()[0]), stringKV("redaction.allowed.keys", probe.Values()[3]))
 	for i, value := range probe.Values() {
 		// Include container-valued attributes under disallowed keys as well as strings.
 		attrs := []*commonpb.KeyValue{stringKV(fmt.Sprintf("private.value.%d", i), value), {

@@ -30,9 +30,12 @@ fi
 go run ./scripts/collector-version "${target}"
 
 go -C connector/genaisketchconnector get "go.opentelemetry.io/collector/connector@${target}"
+stable="$(go -C connector/genaisketchconnector list -m -f '{{.Version}}' go.opentelemetry.io/collector/component)"
+go get "go.opentelemetry.io/collector/pdata@${stable}"
+go -C converter/otlphttpkeepaliveconverter get "go.opentelemetry.io/collector/confmap@${stable}"
 make tidy
 
-if grep -Fq "${current}" otel.version builder.yaml connector/genaisketchconnector/go.mod; then
+if grep -Fq "${current}" otel.version builder.yaml connector/genaisketchconnector/go.mod converter/otlphttpkeepaliveconverter/go.mod; then
   printf 'old Collector version %s remains in an active dependency file\n' "${current}" >&2
   exit 1
 fi

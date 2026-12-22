@@ -50,6 +50,7 @@ jobs:
           cache-dependency-path: |
             go.sum
             connector/genaisketchconnector/go.sum
+            converter/otlphttpkeepaliveconverter/go.sum
       - name: Update Collector dependencies
         run: scripts/update_otel_collector.sh
       - name: Check the updated dependencies
