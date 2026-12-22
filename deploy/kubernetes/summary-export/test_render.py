@@ -49,7 +49,7 @@ class RenderTests(unittest.TestCase):
     def test_pvc_without_egress_still_refused(self):
         cmd = CHECK.collector_command(self.helm, "persistent", pvc=True)
         index = cmd.index("--set-json")
-        del cmd[index:index + 2]
+        cmd[index + 1] = "networkPolicy.egress=[]"
         result = self.render(cmd)
         self.assertNotEqual(result.returncode, 0)
         self.assertIn("shadow.enabled requires networkPolicy.egress for the backend", result.stderr)
