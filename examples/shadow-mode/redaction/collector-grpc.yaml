@@ -1,0 +1,57 @@
+# SPDX-License-Identifier: Apache-2.0
+# Code authors: Vijay and Codex
+# Attribute-only redaction. Read README.md for the required metadata contract.
+receivers:
+  otlp:
+    protocols:
+      grpc:
+        endpoint: 127.0.0.1:4317
+      http:
+        endpoint: 127.0.0.1:4318
+
+processors:
+  batch/sketches:
+    timeout: 1s
+  batch/existing:
+    timeout: 1s
+  redaction/existing:
+    allow_all_keys: false
+    allowed_keys:
+      - service.name
+      - gen_ai.operation.name
+      - gen_ai.request.model
+      - gen_ai.usage.input_tokens
+      - gen_ai.usage.output_tokens
+      - gen_ai.usage.prompt_tokens
+      - gen_ai.usage.completion_tokens
+      - gen_ai.usage.cache_read.input_tokens
+      - gen_ai.usage.cache_write.input_tokens
+      - gen_ai.usage.cache_creation.input_tokens
+      - gen_ai.usage.reasoning.output_tokens
+    summary: silent
+
+connectors:
+  genaisketch: {}
+
+exporters:
+  otlp_grpc/existing:
+    endpoint: ${env:EXISTING_OTLP_GRPC_ENDPOINT}
+    tls:
+      insecure: ${env:EXISTING_OTLP_GRPC_INSECURE}
+  prometheus:
+    endpoint: 127.0.0.1:8889
+    translation_strategy: UnderscoreEscapingWithoutSuffixes
+
+service:
+  pipelines:
+    traces/sketches:
+      receivers: [otlp]
+      processors: [batch/sketches]
+      exporters: [genaisketch]
+    traces/existing:
+      receivers: [otlp]
+      processors: [redaction/existing, batch/existing]
+      exporters: [otlp_grpc/existing]
+    metrics:
+      receivers: [genaisketch]
+      exporters: [prometheus]

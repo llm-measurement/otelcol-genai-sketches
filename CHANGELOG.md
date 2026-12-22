@@ -7,6 +7,8 @@ Notable user-visible changes are recorded here.
 - Add `make privacy-proof`: send synthetic canaries through an operator-supplied
   collector config and check fresh metrics, top-k logs, summary payloads and every
   forwarded trace copy. Unreadable, missing or stale evidence fails the check.
+- Include contrib `redactionprocessor` and an opt-in allowlisted backend-copy
+  recipe. Keep the original sketch inputs and default forwarding unchanged.
 
 ## Helm chart 0.9.0
 
