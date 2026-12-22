@@ -215,6 +215,18 @@ jobs:
           go test -tags integration ./integration \
             -run '^Test(IndependentCollectorsExportMergeablePrivateSummaries|SessionTopKPrivateSummaryPipeline)$' \
             -count=1 -timeout=5m -v
+      - name: Prove redaction and privacy on the exact production image
+        env:
+          GOWORK: "off"
+          GENAI_TEST_IMAGE: otelcol-genai-sketches:ci
+        run: |
+          docker run --rm --read-only --network=none otelcol-genai-sketches:ci components | grep -F redaction
+          go test -tags integration ./integration \
+            -run '^TestRedaction(PrivacyProofRun|PrivacyFanout|AttributeCoverage|KnownLimits)$' \
+            -count=1 -timeout=5m -v
+          go test -tags integration ./integration \
+            -run '^TestAgentGateway181ModelUsageProfilesRealOTLP$' \
+            -count=1 -timeout=8m -v
       - name: Exercise opt-in alerts with Prometheus
         env:
           PROMTOOL_DOCKER: "1"
@@ -336,10 +348,10 @@ jobs:
           echo 'aee6151561422756b764a4ae28e7f44cda5af5a9eead3cc9985112b1de8d8e0d  .cache/bin/kind' | sha256sum -c -
           chmod +x .cache/bin/kind
           curl --fail --location --proto '=https' --tlsv1.2 \
-            https://raw.githubusercontent.com/llm-measurement/fleetdiff/v0.5.0/scripts/install.sh \
+            https://raw.githubusercontent.com/llm-measurement/fleetdiff/v0.15.0/scripts/install.sh \
             -o .cache/install-fleetdiff.sh
-          echo 'f561e95b7599485f32c2d07f1a5288a4c836ca4b9a816938991ba7e08b24a70e  .cache/install-fleetdiff.sh' | sha256sum -c -
-          sh .cache/install-fleetdiff.sh v0.5.0 .cache/fleetdiff-recipe
+          echo '60a981c2b729d6f42e2c85ffb7b47cd3fc25fc930a12940038ff21d0047a77c6  .cache/install-fleetdiff.sh' | sha256sum -c -
+          sh .cache/install-fleetdiff.sh v0.15.0 .cache/fleetdiff-recipe
       - name: Test private readback and initialization
         run: |
           python3 -B -m unittest discover -s deploy/kubernetes/summary-export -p 'test_*.py' -v
@@ -358,16 +370,16 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - name: Verify and install released fleetdiff v0.5.0
+      - name: Verify and install released fleetdiff v0.15.0
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           mkdir -p .cache
           curl --fail --location --proto '=https' --tlsv1.2 \
-            https://raw.githubusercontent.com/llm-measurement/fleetdiff/v0.5.0/scripts/install.sh \
+            https://raw.githubusercontent.com/llm-measurement/fleetdiff/v0.15.0/scripts/install.sh \
             -o .cache/install-fleetdiff.sh
-          echo 'f561e95b7599485f32c2d07f1a5288a4c836ca4b9a816938991ba7e08b24a70e  .cache/install-fleetdiff.sh' | sha256sum -c -
-          sh .cache/install-fleetdiff.sh v0.5.0 .cache/fleetdiff-recipe
+          echo '60a981c2b729d6f42e2c85ffb7b47cd3fc25fc930a12940038ff21d0047a77c6  .cache/install-fleetdiff.sh' | sha256sum -c -
+          sh .cache/install-fleetdiff.sh v0.15.0 .cache/fleetdiff-recipe
       - name: Test source mappings and privacy controls
         run: python3 -B -m unittest discover -s examples/integrations/coding-agents -p 'test_*.py' -v
       - name: Exercise released collector and fleetdiff with synthetic coding-agent spans
@@ -388,26 +400,26 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - name: Verify and install released fleetdiff v0.5.0
+      - name: Verify and install released fleetdiff v0.15.0
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           mkdir -p .cache
           curl --fail --location --proto '=https' --tlsv1.2 \
-            https://raw.githubusercontent.com/llm-measurement/fleetdiff/v0.5.0/scripts/install.sh \
+            https://raw.githubusercontent.com/llm-measurement/fleetdiff/v0.15.0/scripts/install.sh \
             -o .cache/install-fleetdiff.sh
-          echo 'f561e95b7599485f32c2d07f1a5288a4c836ca4b9a816938991ba7e08b24a70e  .cache/install-fleetdiff.sh' | sha256sum -c -
-          sh .cache/install-fleetdiff.sh v0.5.0 .cache/fleetdiff-recipe
+          echo '60a981c2b729d6f42e2c85ffb7b47cd3fc25fc930a12940038ff21d0047a77c6  .cache/install-fleetdiff.sh' | sha256sum -c -
+          sh .cache/install-fleetdiff.sh v0.15.0 .cache/fleetdiff-recipe
       - name: Check privacy-scanner positive controls
         run: python3 -B -m unittest discover -s examples/integrations/agentgateway -p 'test_*.py' -v
       - name: Set up Helm
         uses: Azure/setup-helm@9bc31f4ebc9c6b171d7bfbaa5d006ae7abdb4310 # v5.0.1
         with:
           version: v4.2.4
-      - name: Render mappings with released chart 0.3.4
+      - name: Render mappings with released chart 0.9.0
         run: |
           helm template rankings \
-            oci://ghcr.io/llm-measurement/charts/otelcol-genai-sketches@sha256:5be83ca0ce24e5509d0bcdbf45008f16ca5bc09d0422a5c3d4526368a831b735 \
+            oci://ghcr.io/llm-measurement/charts/otelcol-genai-sketches@sha256:6984159fe1036f5961e28ae2761b5467ee7648378df5feb492175e704b20992b \
             -f examples/integrations/agentgateway/chart-values.yaml > /dev/null
       - name: Exercise released gateway, collector and fleetdiff
         run: |

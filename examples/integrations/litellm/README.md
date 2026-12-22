@@ -34,7 +34,7 @@ starting the collector:
 
 ```sh
 make dist
-GOWORK=off go install github.com/llm-measurement/fleetdiff/cmd/fleetdiff@v0.8.0
+GOWORK=off go install github.com/llm-measurement/fleetdiff/cmd/fleetdiff@v0.15.0
 export PATH="$(go env GOPATH)/bin:$PATH"
 umask 077
 export SUMMARY_DIRECTORY="$PWD/private-summaries/litellm"
@@ -45,9 +45,9 @@ export SUMMARY_KEY_ID=local-comparison-v1
 ```
 
 `make dist` builds the current source checkout; it is not a released binary.
-For the released collector v0.3.2, use the [Docker path](#collector-in-docker)
-below. The fleetdiff command builds the pinned v0.8.0 source; a
-[verified release binary](https://github.com/llm-measurement/fleetdiff/blob/v0.8.0/docs/OPERATIONS.md#install-and-verify)
+For the released collector v0.9.0, use the [Docker path](#collector-in-docker)
+below. The fleetdiff command builds the pinned v0.15.0 source; a
+[verified release binary](https://github.com/llm-measurement/fleetdiff/blob/v0.15.0/docs/OPERATIONS.md#install-and-verify)
 is also available.
 
 Keep that secret and key ID unchanged across the comparison windows. Re-running
@@ -124,8 +124,9 @@ even when the client response included them. Enabling this mapping can make
 previously invisible cache/reasoning usage visible. Treat that as an instrumentation
 change, not evidence that a deployment changed model behavior.
 
-Use collector v0.2.0 or later for unavailable-as-missing accounting;
-collector v0.1.0 does not read these declarations. Enabling annotations
+Unavailable-as-missing accounting was introduced in collector v0.2.0;
+collector v0.1.0 does not read these declarations. Use the current verified
+release rather than these historical minimum versions. Enabling annotations
 can change measured coverage, not just add metadata. Treat that boundary as an
 instrumentation change, not a token-saving deployment.
 
@@ -161,8 +162,10 @@ The host configuration deliberately listens on `127.0.0.1`. A receiver bound to
 container loopback cannot accept Docker-published traffic. For a container, use
 the small endpoint override below and publish only host loopback ports.
 First install Docker and cosign, then [verify a release image](../../../docs/DEPLOYMENT.md#verify-an-image)
-to set `IMAGE_REF`. The default recipe uses `topk_keys` and requires collector
-v0.3.0 or later. The Docker path does not need `make dist`, but still
+to set `IMAGE_REF`, selecting `RELEASE=v0.9.0` rather than the guide's example
+version. The [release digest](https://github.com/llm-measurement/otelcol-genai-sketches/releases/download/v0.9.0/image-digest.txt)
+must be `ghcr.io/llm-measurement/otelcol-genai-sketches@sha256:fa91eaa7f4726254d33fa6256dbae2d548474c4065c2283cd603140c1c608895`.
+The default recipe uses `topk_keys`. The Docker path does not need `make dist`, but still
 needs fleetdiff, the exports, and the private directory above.
 
 Run as your regular, non-root host user so the private directory remains owned

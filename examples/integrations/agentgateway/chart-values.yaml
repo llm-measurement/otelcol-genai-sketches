@@ -1,14 +1,16 @@
 # SPDX-License-Identifier: Apache-2.0
 # Code authors: Vijay and Codex
-# Chart 0.3.4: metrics and snapshot logs. The Docker recipe exports summary files.
+# Chart 0.9.0: metrics and snapshot logs. The Docker recipe exports summary files.
 image:
-  tag: '0.3.2'
-  digest: sha256:f30001c845e4da7c14f97357eb0dcfa615e267cf84cbc18794808ac7c98ad933
+  tag: '0.9.0'
+  digest: sha256:fa91eaa7f4726254d33fa6256dbae2d548474c4065c2283cd603140c1c608895
 shadow:
   enabled: true
   endpoint: existing-collector.observability.svc.cluster.local:4317
   insecure: false
 connector:
+  weights:
+    reasoning_output_tokens_from: [gen_ai.usage.reasoning_tokens, gen_ai.usage.reasoning.output_tokens]
   topK: 10
   topKKeys:
     - {field: user_key, weight: tokens}

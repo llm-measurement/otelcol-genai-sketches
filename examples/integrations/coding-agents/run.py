@@ -230,7 +230,7 @@ def run(args):
     for source in SOURCES:
         (root / source / "summaries").mkdir(parents=True)
     fleetdiff = str(Path(shutil.which(args.fleetdiff) or args.fleetdiff).resolve())
-    check(command([fleetdiff, "--version"]).stdout.startswith("fleetdiff v0.5.0 "), "use fleetdiff v0.5.0")
+    check(command([fleetdiff, "--version"]).stdout.startswith("fleetdiff v0.15.0 "), "use fleetdiff v0.15.0")
     secret = secrets.token_hex(32)
     env = {**os.environ, "RECIPE_OUTPUT": str(root), "RECIPE_UID": str(os.getuid()),
            "RECIPE_GID": str(os.getgid()), "GENAI_SKETCH_SECRET": secret}
@@ -249,7 +249,7 @@ def run(args):
         dc("up", "-d", "--wait", "--wait-timeout", "120")
         time.sleep(8)
         for source in SOURCES:
-            check("version 0.3.2" in dc("exec", "-T", source, "/otelcol-genai-sketches", "--version").stdout,
+            check("version 0.9.0" in dc("exec", "-T", source, "/otelcol-genai-sketches", "--version").stdout,
                   "collector release mismatch")
         dc("exec", "-T", "driver", "python", "-B", "/integrations/coding-agents/run.py", "--codex-probe")
         for _ in range(10):

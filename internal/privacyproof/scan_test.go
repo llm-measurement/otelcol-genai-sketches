@@ -13,6 +13,7 @@ import (
 	"github.com/llm-measurement/llm-sketchkit/go/sketchkit/frequentitems"
 	sketchhash "github.com/llm-measurement/llm-sketchkit/go/sketchkit/hash"
 	"github.com/llm-measurement/llm-sketchkit/go/sketchkit/summary"
+	commonpb "go.opentelemetry.io/proto/otlp/common/v1"
 
 	"google.golang.org/protobuf/encoding/protojson"
 )
@@ -51,6 +52,54 @@ func TestScanPositiveControls(t *testing.T) {
 	}
 	if Scan([]byte("safe"), []string{""}) == nil {
 		t.Fatal("empty canary passed")
+	}
+}
+
+func TestProbeNativeAgentGatewayIdentities(t *testing.T) {
+	probe, err := NewProbe()
+	if err != nil {
+		t.Fatal(err)
+	}
+	values := probe.Values()
+	if len(values) != 5 {
+		t.Fatal("native attribute aliases changed the five-canary scope")
+	}
+	attributes := probe.Request().ResourceSpans[0].ScopeSpans[0].Spans[0].Attributes
+	for key, want := range map[string]string{
+		"agentgateway.user": values[0], "agentgateway.group": values[0], "agentgateway.session": values[1],
+	} {
+		t.Run(key, func(t *testing.T) {
+			var found *commonpb.KeyValue
+			count := 0
+			for _, attribute := range attributes {
+				if attribute.Key == key {
+					found = attribute
+					count++
+				}
+			}
+			if count != 1 || found.GetValue().GetStringValue() != want {
+				t.Fatal("native identity is absent, duplicated or not mapped to the existing canary")
+			}
+			// Isolate this native field so legacy aliases cannot detect its leak.
+			request := probe.Request()
+			span := request.ResourceSpans[0].ScopeSpans[0].Spans[0]
+			span.Attributes = []*commonpb.KeyValue{found}
+			forwarded, err := MarshalTraceJSON(request)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if Scan(forwarded, values) == nil {
+				t.Fatal("unredacted native identity passed the scanner")
+			}
+			span.Attributes = nil
+			removed, err := MarshalTraceJSON(request)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if err := Scan(removed, values); err != nil {
+				t.Fatal("removing the native identity did not clear the control", err)
+			}
+		})
 	}
 }
 

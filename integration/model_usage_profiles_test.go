@@ -331,12 +331,16 @@ type modelUsageProfileProducer struct {
 	client tracecollectorpb.TraceServiceClient
 }
 
-func startModelUsageProfile(t *testing.T, ctx context.Context, binary string, model map[string]any) *modelUsageProfileProducer {
+func startModelUsageProfile(t *testing.T, ctx context.Context, binary string, model map[string]any, edits ...func(map[string]any)) *modelUsageProfileProducer {
 	t.Helper()
 	p := &modelUsageProfileProducer{dir: t.TempDir(), prom: freePort(t)}
 	otlp := freePort(t)
-	path := writeModelUsageProfileConfig(t, otlp, p.prom, p.dir, model)
-	_, p.logs = startCollector(t, ctx, binary, path)
+	path := writeModelUsageProfileConfig(t, otlp, p.prom, p.dir, model, edits...)
+	if image := os.Getenv("GENAI_TEST_IMAGE"); image != "" {
+		p.logs = startRedactionContainer(t, ctx, image, path, p.dir, otlp)
+	} else {
+		_, p.logs = startCollector(t, ctx, binary, path)
+	}
 	waitForOutputEventually(t, p.logs, regexp.MustCompile(`started genaisketch connector`))
 	p.idle = waitSummary(t, p.dir, 0)
 	call, cancel := context.WithTimeout(ctx, 15*time.Second)
@@ -350,7 +354,7 @@ func startModelUsageProfile(t *testing.T, ctx context.Context, binary string, mo
 	return p
 }
 
-func writeModelUsageProfileConfig(t *testing.T, otlp, prom int, dir string, model map[string]any) string {
+func writeModelUsageProfileConfig(t *testing.T, otlp, prom int, dir string, model map[string]any, edits ...func(map[string]any)) string {
 	t.Helper()
 	if err := os.Chmod(dir, 0700); err != nil {
 		t.Fatal(err)
@@ -372,6 +376,9 @@ func writeModelUsageProfileConfig(t *testing.T, otlp, prom int, dir string, mode
 		export["model_usage"] = model
 	}
 	c["summary_export"] = export
+	for _, edit := range edits {
+		edit(c)
+	}
 	cfg["service"].(map[string]any)["telemetry"] = map[string]any{"metrics": map[string]any{"level": "none"}}
 	data, err = yaml.Marshal(cfg)
 	if err != nil {

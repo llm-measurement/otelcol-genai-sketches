@@ -39,6 +39,7 @@ type pipelineJob struct {
 
 type pipeline struct {
 	Jobs map[string]pipelineJob `yaml:"jobs"`
+	Env  map[string]string      `yaml:"env"`
 }
 
 func readPipeline(t *testing.T, name string) pipeline {
@@ -57,8 +58,18 @@ func readPipeline(t *testing.T, name string) pipeline {
 		if !ok || public["needs"] != "publish" || public["uses"] != "./.github/workflows/public-install.yml" {
 			t.Fatal("public installation must follow approved publication")
 		}
+		with, ok := public["with"].(map[string]any)
+		if !ok || with["release_tag"] != "${{ github.ref_name }}" {
+			t.Fatal("public installation must verify the published release tag")
+		}
 	}
 	delete(document["jobs"].(map[string]any), "public-install")
+	for _, value := range document["jobs"].(map[string]any) {
+		job := value.(map[string]any)
+		if dependency, ok := job["needs"].(string); ok {
+			job["needs"] = []string{dependency}
+		}
+	}
 	data, err = yaml.Marshal(document)
 	if err != nil {
 		t.Fatal(err)
@@ -238,6 +249,10 @@ func checkPipeline(p pipeline, chart bool) error {
 				return fmt.Errorf("cross-architecture go run needs QEMU in %s", name)
 			}
 		}
+		if _, err := checkPrivacyStep(p.Jobs["scan"], releasePrivacyStep, releasePrivacyRun,
+			map[string]string{"GENAI_TEST_IMAGE": "${{ env.IMAGE_NAME }}@${{ needs.image.outputs.digest }}"}); err != nil {
+			return err
+		}
 	}
 	return nil
 }
@@ -253,7 +268,7 @@ func TestReleasePipelineBoundaries(t *testing.T) {
 }
 
 func TestReleasePipelineRejectsGateRegressions(t *testing.T) {
-	for _, mutation := range []string{"skip-scan", "always-publish", "scan-write", "cache", "early-tag", "unpinned-buildkit", "ignore-findings", "different-subject", "missing-digest-gate", "missing-qemu", "different-approved-digest", "scanner-checksums", "scanner-outputs", "scanner-upload", "scanner-artifact", "missing-source-commit"} {
+	for _, mutation := range []string{"skip-scan", "always-publish", "scan-write", "cache", "early-tag", "unpinned-buildkit", "ignore-findings", "different-subject", "missing-digest-gate", "missing-qemu", "different-approved-digest", "scanner-checksums", "scanner-outputs", "scanner-upload", "scanner-artifact", "missing-source-commit", "wrong-privacy-image", "omitted-privacy-test", "omitted-gateway-profile", "privacy-continue-on-error"} {
 		t.Run(mutation, func(t *testing.T) {
 			p := readPipeline(t, "release.yml")
 			switch mutation {
@@ -283,6 +298,14 @@ func TestReleasePipelineRejectsGateRegressions(t *testing.T) {
 				for name, j := range p.Jobs {
 					for i, s := range j.Steps {
 						switch {
+						case mutation == "wrong-privacy-image" && name == "scan" && s.Name == releasePrivacyStep:
+							s.Env["GENAI_TEST_IMAGE"] = "ghcr.io/llm-measurement/otelcol-genai-sketches@sha256:" + strings.Repeat("b", 64)
+						case mutation == "omitted-privacy-test" && name == "scan" && s.Name == releasePrivacyStep:
+							s.Run = strings.ReplaceAll(s.Run, "PrivacyFanout|", "")
+						case mutation == "omitted-gateway-profile" && name == "scan" && s.Name == releasePrivacyStep:
+							s.Run = strings.ReplaceAll(s.Run, "TestAgentGateway181ModelUsageProfilesRealOTLP", "TestMissingGatewayProfile")
+						case mutation == "privacy-continue-on-error" && name == "scan" && s.Name == releasePrivacyStep:
+							s.Continue = true
 						case mutation == "scanner-artifact" && name == "sign" && strings.HasPrefix(s.Uses, "actions/download-artifact@"):
 							s.With["artifact-ids"] = "${{ needs.scan.outputs.artifact_id }}"
 						case mutation == "missing-source-commit":
@@ -312,6 +335,253 @@ func TestReleasePipelineRejectsGateRegressions(t *testing.T) {
 			}
 		})
 	}
+}
+
+const (
+	releasePrivacyStep      = "Prove privacy on the exact release image"
+	ciPrivacyStep           = "Prove redaction and privacy on the exact production image"
+	outsiderPlatformStep    = "Verify summaries and private top-k on each published platform"
+	outsiderCloneStep       = "Clone the public release without credentials"
+	outsiderDemoStep        = "Follow the README synthetic demo"
+	privacyTestCommand      = "go test -tags integration ./integration \\\n  -run '^TestRedaction(PrivacyProofRun|PrivacyFanout|AttributeCoverage|KnownLimits)$' \\\n  -count=1 -timeout=5m -v"
+	agentGatewayTestCommand = "go test -tags integration ./integration \\\n  -run '^TestAgentGateway181ModelUsageProfilesRealOTLP$' \\\n  -count=1 -timeout=8m -v"
+	releasePrivacyRun       = "docker pull \"$GENAI_TEST_IMAGE\"\n" +
+		"docker run --rm --read-only --network=none \"$GENAI_TEST_IMAGE\" components | grep -F redaction\n" + privacyTestCommand + "\n" + agentGatewayTestCommand
+	ciPrivacyRun = "docker run --rm --read-only --network=none otelcol-genai-sketches:ci components | grep -F redaction\n" + privacyTestCommand + "\n" + agentGatewayTestCommand
+)
+
+func namedPipelineStep(job pipelineJob, name string) (pipelineStep, int, error) {
+	index := -1
+	for i, step := range job.Steps {
+		if step.Name == name {
+			if index >= 0 {
+				return pipelineStep{}, -1, fmt.Errorf("duplicate step %q", name)
+			}
+			index = i
+		}
+	}
+	if index < 0 || job.If != "" || job.Continue || job.Steps[index].If != "" || job.Steps[index].Continue {
+		return pipelineStep{}, -1, fmt.Errorf("%q must be present and blocking", name)
+	}
+	return job.Steps[index], index, nil
+}
+
+// Check the reviewed command block as data; no shell or source control-flow analysis.
+func checkPrivacyStep(job pipelineJob, name, run string, env map[string]string) (int, error) {
+	step, index, err := namedPipelineStep(job, name)
+	if err != nil {
+		return -1, err
+	}
+	lines := func(s string) []string {
+		result := strings.Split(strings.TrimSpace(s), "\n")
+		for i := range result {
+			result[i] = strings.TrimSpace(result[i])
+		}
+		return result
+	}
+	if step.Uses != "" || !slices.Equal(lines(step.Run), lines(run)) || !reflect.DeepEqual(step.Env, env) {
+		return -1, fmt.Errorf("%q image, environment or command changed", name)
+	}
+	return index, nil
+}
+
+func checkCIPrivacy(p pipeline) error {
+	job, ok := p.Jobs["production-package"]
+	if !ok || !slices.Equal(job.Needs, []string{"test"}) {
+		return fmt.Errorf("CI proof lost its prerequisite")
+	}
+	build, buildIndex, err := namedPipelineStep(job, "Build production image")
+	if err != nil {
+		return err
+	}
+	if !strings.HasPrefix(build.Uses, "docker/build-push-action@") || build.With["tags"] != "otelcol-genai-sketches:ci" || build.With["load"] != "true" {
+		return fmt.Errorf("CI privacy image must be the locally loaded build")
+	}
+	proofIndex, err := checkPrivacyStep(job, ciPrivacyStep, ciPrivacyRun,
+		map[string]string{"GOWORK": "off", "GENAI_TEST_IMAGE": build.With["tags"]})
+	if err != nil {
+		return err
+	}
+	if buildIndex >= proofIndex {
+		return fmt.Errorf("CI proof must follow the image build")
+	}
+	return nil
+}
+
+func checkOutsiderPrivacy(p pipeline) error {
+	job, ok := p.Jobs["verify"]
+	wantEnv := map[string]string{
+		"GOWORK": "off", "RELEASE_TAG": "${{ inputs.release_tag }}", "IMAGE_NAME": "ghcr.io/llm-measurement/otelcol-genai-sketches",
+		"GOCACHE": "${{ runner.temp }}/outsider-go-cache", "GOMODCACHE": "${{ runner.temp }}/outsider-go-mod", "DOCKER_CONFIG": "${{ runner.temp }}/outsider-docker",
+	}
+	if !ok || job.If != "" || job.Continue || len(job.Needs) != 0 || len(p.Env) != 0 || !reflect.DeepEqual(job.Env, wantEnv) {
+		return fmt.Errorf("outsider must use its fresh, credential-free release environment")
+	}
+	for _, step := range job.Steps {
+		if step.If != "" || step.Continue || strings.HasPrefix(step.Uses, "actions/checkout@") || strings.Contains(step.Uses, "login-action@") ||
+			(step.Name != outsiderCloneStep && len(step.Env) != 0) {
+			return fmt.Errorf("outsider step can bypass failure or add credentials")
+		}
+	}
+	cloneIndex, err := checkPrivacyStep(job, outsiderCloneStep, outsiderCloneRun,
+		map[string]string{"GIT_CONFIG_GLOBAL": "/dev/null", "GIT_TERMINAL_PROMPT": "0"})
+	if err != nil {
+		return err
+	}
+	setupIndex := -1
+	for i, step := range job.Steps {
+		if strings.HasPrefix(step.Uses, "actions/setup-go@") {
+			if setupIndex >= 0 || step.With["cache"] != "false" {
+				return fmt.Errorf("outsider Go cache restore enabled")
+			}
+			setupIndex = i
+		}
+	}
+	platformIndex, err := checkPrivacyStep(job, outsiderPlatformStep, outsiderPlatformRun, nil)
+	if err != nil {
+		return err
+	}
+	demoIndex, err := checkPrivacyStep(job, outsiderDemoStep, outsiderDemoRun, nil)
+	if err != nil {
+		return err
+	}
+	if !(cloneIndex < setupIndex && setupIndex < platformIndex && platformIndex < demoIndex) {
+		return fmt.Errorf("outsider execution order changed")
+	}
+	return nil
+}
+
+const outsiderCloneRun = `
+test "$GITHUB_REPOSITORY" = llm-measurement/otelcol-genai-sketches
+git -c credential.helper= clone --depth 1 --branch "$RELEASE_TAG" \
+  https://github.com/llm-measurement/otelcol-genai-sketches.git .
+status="$(git status --porcelain)"
+test -z "$status"`
+
+const outsiderPlatformRun = `
+manifest="$(docker buildx imagetools inspect "${IMAGE_REF}" --raw)"
+for arch in amd64 arm64; do
+  digest="$(jq -er --arg arch "${arch}" '
+    [.manifests[] | select(.platform.os == "linux" and .platform.architecture == $arch)]
+    | if length == 1 then .[0].digest else error("expected one platform manifest") end
+  ' <<< "${manifest}")"
+  [[ "${digest}" =~ ^sha256:[0-9a-f]{64}$ ]]
+  export GENAI_TEST_IMAGE="${IMAGE_NAME}@${digest}"
+  docker pull --platform "linux/${arch}" "${GENAI_TEST_IMAGE}"
+  tests='^TestIndependentCollectorsExportMergeablePrivateSummaries$'
+  case "${RELEASE_TAG}" in
+    v0.1.*|v0.2.*) ;; # These releases predate optional user/session rankings.
+    *)
+      grep -q '^func TestSessionTopKPrivateSummaryPipeline(' integration/topk_keys_integration_test.go
+      tests='^Test(IndependentCollectorsExportMergeablePrivateSummaries|SessionTopKPrivateSummaryPipeline)$'
+      ;;
+  esac
+  GENAI_TEST_PLATFORM="linux/${arch}" go test -tags integration ./integration \
+    -run "$tests" \
+    -count=1 -timeout=5m -v
+  printf '%s: %s passed (%s)\n' \
+    "${arch}" "$tests" "${digest}" >> "${GITHUB_STEP_SUMMARY}"
+  if test -f integration/redaction_privacy_test.go; then
+    GENAI_TEST_PLATFORM="linux/${arch}" go test -tags integration ./integration \
+      -run '^TestRedaction(PrivacyProofRun|PrivacyFanout|AttributeCoverage|KnownLimits)$' \
+      -count=1 -timeout=5m -v
+  fi
+  if test -f integration/model_usage_agentgateway181_test.go; then
+    GENAI_TEST_PLATFORM="linux/${arch}" go test -tags integration ./integration \
+      -run '^TestAgentGateway181ModelUsageProfilesRealOTLP$' \
+      -count=1 -timeout=8m -v
+  fi
+done`
+
+const outsiderDemoRun = `
+grep -F 'sh examples/demo.sh up' README.md
+trap 'sh examples/demo.sh down' EXIT
+sh examples/demo.sh up
+sleep 60
+curl --fail --retry 10 --retry-delay 3 --retry-all-errors http://127.0.0.1:3000/api/health
+curl --fail --retry 10 --retry-delay 3 --retry-all-errors http://127.0.0.1:9090/-/ready
+sh examples/demo.sh investigate`
+
+func TestPrivacyWorkflowGates(t *testing.T) {
+	for _, tc := range []struct {
+		name  string
+		check func(pipeline) error
+	}{
+		{"ci.yml", checkCIPrivacy}, {"public-install.yml", checkOutsiderPrivacy},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			if err := tc.check(readPipeline(t, tc.name)); err != nil {
+				t.Fatal(err)
+			}
+		})
+	}
+}
+
+func TestPrivacyWorkflowRejectsRegressions(t *testing.T) {
+	for _, tc := range []struct {
+		name, workflow, job, step string
+		change                    func(*pipelineStep)
+		changeJob                 func(*pipelineJob)
+	}{
+		{name: "CI wrong image", workflow: "ci.yml", job: "production-package", step: ciPrivacyStep, change: func(s *pipelineStep) { s.Env["GENAI_TEST_IMAGE"] = "other:ci" }},
+		{name: "CI wrong build tag", workflow: "ci.yml", job: "production-package", step: "Build production image", change: func(s *pipelineStep) { s.With["tags"] = "other:ci" }},
+		{name: "CI omitted test", workflow: "ci.yml", job: "production-package", step: ciPrivacyStep, change: func(s *pipelineStep) { s.Run = strings.ReplaceAll(s.Run, "PrivacyFanout|", "") }},
+		{name: "CI omitted gateway profiles", workflow: "ci.yml", job: "production-package", step: ciPrivacyStep, change: func(s *pipelineStep) {
+			s.Run = strings.ReplaceAll(s.Run, "TestAgentGateway181ModelUsageProfilesRealOTLP", "TestMissingGatewayProfile")
+		}},
+		{name: "CI nonblocking", workflow: "ci.yml", job: "production-package", step: ciPrivacyStep, change: func(s *pipelineStep) { s.Continue = true }},
+		{name: "clone credentials", workflow: "public-install.yml", job: "verify", step: outsiderCloneStep, change: func(s *pipelineStep) { delete(s.Env, "GIT_CONFIG_GLOBAL") }},
+		{name: "clone wrong ref", workflow: "public-install.yml", job: "verify", step: outsiderCloneStep, change: func(s *pipelineStep) { s.Run = strings.ReplaceAll(s.Run, `"$RELEASE_TAG"`, "main") }},
+		{name: "outsider warm modules", workflow: "public-install.yml", job: "verify", changeJob: func(j *pipelineJob) { delete(j.Env, "GOMODCACHE") }},
+		{name: "outsider warm build cache", workflow: "public-install.yml", job: "verify", changeJob: func(j *pipelineJob) { delete(j.Env, "GOCACHE") }},
+		{name: "outsider Docker credentials", workflow: "public-install.yml", job: "verify", changeJob: func(j *pipelineJob) { delete(j.Env, "DOCKER_CONFIG") }},
+		{name: "outsider token", workflow: "public-install.yml", job: "verify", changeJob: func(j *pipelineJob) { j.Env["GH_TOKEN"] = "${{ github.token }}" }},
+		{name: "outsider wrong image", workflow: "public-install.yml", job: "verify", step: outsiderPlatformStep, change: func(s *pipelineStep) {
+			s.Run = strings.ReplaceAll(s.Run, "${IMAGE_NAME}@${digest}", "${IMAGE_NAME}:latest")
+		}},
+		{name: "outsider wrong platform", workflow: "public-install.yml", job: "verify", step: outsiderPlatformStep, change: func(s *pipelineStep) { s.Run = strings.ReplaceAll(s.Run, "linux/${arch}", "linux/amd64") }},
+		{name: "outsider omitted test", workflow: "public-install.yml", job: "verify", step: outsiderPlatformStep, change: func(s *pipelineStep) { s.Run = strings.ReplaceAll(s.Run, "PrivacyFanout|", "") }},
+		{name: "outsider omitted gateway profiles", workflow: "public-install.yml", job: "verify", step: outsiderPlatformStep, change: func(s *pipelineStep) {
+			s.Run = strings.ReplaceAll(s.Run, "TestAgentGateway181ModelUsageProfilesRealOTLP", "TestMissingGatewayProfile")
+		}},
+		{name: "outsider nonblocking", workflow: "public-install.yml", job: "verify", step: outsiderPlatformStep, change: func(s *pipelineStep) { s.Continue = true }},
+		{name: "demo omitted investigate", workflow: "public-install.yml", job: "verify", step: outsiderDemoStep, change: func(s *pipelineStep) { s.Run = strings.ReplaceAll(s.Run, "sh examples/demo.sh investigate", "true") }},
+		{name: "demo omitted wait", workflow: "public-install.yml", job: "verify", step: outsiderDemoStep, change: func(s *pipelineStep) { s.Run = strings.ReplaceAll(s.Run, "sleep 60", "true") }},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			p := readPipeline(t, tc.workflow)
+			job := p.Jobs[tc.job]
+			if tc.change != nil {
+				step, index, err := namedPipelineStep(job, tc.step)
+				if err != nil {
+					t.Fatal(err)
+				}
+				tc.change(&step)
+				job.Steps[index] = step
+			} else {
+				tc.changeJob(&job)
+			}
+			p.Jobs[tc.job] = job
+			check := checkCIPrivacy
+			if tc.workflow == "public-install.yml" {
+				check = checkOutsiderPrivacy
+			}
+			if err := check(p); err == nil {
+				t.Fatal("unsafe privacy workflow accepted")
+			}
+		})
+	}
+	t.Run("outsider cache restore", func(t *testing.T) {
+		p := readPipeline(t, "public-install.yml")
+		for _, step := range p.Jobs["verify"].Steps {
+			if strings.HasPrefix(step.Uses, "actions/setup-go@") {
+				step.With["cache"] = "true"
+			}
+		}
+		if err := checkOutsiderPrivacy(p); err == nil {
+			t.Fatal("cache restore accepted")
+		}
+	})
 }
 
 func writePipelineFile(t *testing.T, path string, data []byte) {

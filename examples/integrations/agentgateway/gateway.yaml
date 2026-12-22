@@ -2,16 +2,26 @@
 # Code authors: Vijay and Codex
 frontendPolicies:
   accessLog:
-    remove: [jwt.sub]
+    remove: [jwt.sub, agentgateway.user, agentgateway.group, agentgateway.session]
+    database:
+      llm: metadata
+      add:
+        agentgateway.user: &verified_user jwt.sub
+        agentgateway.group: &verified_group jwt.groups[0]
+        agentgateway.session: request.agent.session
 config:
   logging: {format: json}
+  standardAttributes:
+    user: *verified_user
+    group: *verified_group
+    session: &session_header 'request.headers["agent-session-id"]'
   tracing:
     otlpEndpoint: http://collector:4317
     randomSampling: true
     fields:
       add:
-        user.id: jwt.sub
-        session.id: 'request.headers["agent-session-id"]'
+        user.id: *verified_user
+        session.id: *session_header
         app.workflow: '"workflow:" + request.headers["x-workflow"]'
         # Test-only sentinels: remove both mappings for real traffic.
         device.id: 'request.headers["x-device-id"]'

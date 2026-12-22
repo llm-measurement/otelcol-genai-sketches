@@ -5,6 +5,9 @@ collector and prints a result for each configured export. No model is called.
 The canaries are a fake user, session, prompt, email and bearer token. The
 receipt contains the config digest, probe ID, output digests and results, not
 the canary values or captured telemetry.
+The existing fake user also populates `agentgateway.user` and `agentgateway.group`,
+and the fake session populates `agentgateway.session`; these remain collector
+canaries, not a check of JWT resolution or gateway stdout.
 
 ## Run
 

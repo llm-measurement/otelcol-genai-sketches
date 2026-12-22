@@ -1,0 +1,1513 @@
+{
+  "resourceSpans": [
+    {
+      "resource": {
+        "attributes": [
+          {
+            "key": "telemetry.sdk.version",
+            "value": {
+              "stringValue": "0.33.1"
+            }
+          },
+          {
+            "key": "telemetry.sdk.name",
+            "value": {
+              "stringValue": "opentelemetry"
+            }
+          },
+          {
+            "key": "service.name",
+            "value": {
+              "stringValue": "agentgateway"
+            }
+          },
+          {
+            "key": "telemetry.sdk.language",
+            "value": {
+              "stringValue": "rust"
+            }
+          },
+          {
+            "key": "host.name",
+            "value": {
+              "stringValue": "default.default.svc.cluster.local"
+            }
+          },
+          {
+            "key": "service.version",
+            "value": {
+              "stringValue": "1.8.1"
+            }
+          }
+        ]
+      },
+      "scopeSpans": [
+        {
+          "scope": {
+            "name": "agentgateway"
+          },
+          "spans": [
+            {
+              "traceId": "f6793ca2bbab0fca26c673fefcc6ab92",
+              "spanId": "be6011469d03e04d",
+              "flags": 257,
+              "name": "POST /v1/chat/completions",
+              "kind": "SPAN_KIND_SERVER",
+              "startTimeUnixNano": "1797968256393459000",
+              "endTimeUnixNano": "1797968256416707000",
+              "attributes": [
+                {
+                  "key": "gateway",
+                  "value": {
+                    "stringValue": "default/default"
+                  }
+                },
+                {
+                  "key": "listener",
+                  "value": {
+                    "stringValue": "default"
+                  }
+                },
+                {
+                  "key": "route",
+                  "value": {
+                    "stringValue": "internal/llm:request"
+                  }
+                },
+                {
+                  "key": "endpoint",
+                  "value": {
+                    "stringValue": "127.0.0.1:52402"
+                  }
+                },
+                {
+                  "key": "client.address",
+                  "value": {
+                    "stringValue": "127.0.0.1"
+                  }
+                },
+                {
+                  "key": "http.request.method",
+                  "value": {
+                    "stringValue": "POST"
+                  }
+                },
+                {
+                  "key": "server.address",
+                  "value": {
+                    "stringValue": "127.0.0.1"
+                  }
+                },
+                {
+                  "key": "url.path",
+                  "value": {
+                    "stringValue": "/v1/chat/completions"
+                  }
+                },
+                {
+                  "key": "network.protocol.version",
+                  "value": {
+                    "stringValue": "1.1"
+                  }
+                },
+                {
+                  "key": "http.response.status_code",
+                  "value": {
+                    "intValue": "200"
+                  }
+                },
+                {
+                  "key": "trace.id",
+                  "value": {
+                    "stringValue": "f6793ca2bbab0fca26c673fefcc6ab92"
+                  }
+                },
+                {
+                  "key": "span.id",
+                  "value": {
+                    "stringValue": "be6011469d03e04d"
+                  }
+                },
+                {
+                  "key": "protocol",
+                  "value": {
+                    "stringValue": "llm"
+                  }
+                },
+                {
+                  "key": "gen_ai.operation.name",
+                  "value": {
+                    "stringValue": "chat"
+                  }
+                },
+                {
+                  "key": "gen_ai.provider.name",
+                  "value": {
+                    "stringValue": "openai"
+                  }
+                },
+                {
+                  "key": "gen_ai.request.model",
+                  "value": {
+                    "stringValue": "good"
+                  }
+                },
+                {
+                  "key": "gen_ai.response.model",
+                  "value": {
+                    "stringValue": "served"
+                  }
+                },
+                {
+                  "key": "gen_ai.response.id",
+                  "value": {
+                    "stringValue": "synthetic"
+                  }
+                },
+                {
+                  "key": "gen_ai.response.finish_reasons",
+                  "value": {
+                    "arrayValue": {
+                      "values": [
+                        {
+                          "stringValue": "stop"
+                        }
+                      ]
+                    }
+                  }
+                },
+                {
+                  "key": "agw.ai.original_model",
+                  "value": {
+                    "stringValue": "good"
+                  }
+                },
+                {
+                  "key": "gen_ai.usage.input_tokens",
+                  "value": {
+                    "intValue": "11"
+                  }
+                },
+                {
+                  "key": "gen_ai.usage.output_tokens",
+                  "value": {
+                    "intValue": "3"
+                  }
+                },
+                {
+                  "key": "gen_ai.request.max_tokens",
+                  "value": {
+                    "intValue": "16"
+                  }
+                },
+                {
+                  "key": "duration",
+                  "value": {
+                    "stringValue": "23ms"
+                  }
+                },
+                {
+                  "key": "agentgateway.user",
+                  "value": {
+                    "stringValue": "fake-user"
+                  }
+                },
+                {
+                  "key": "agentgateway.group",
+                  "value": {
+                    "stringValue": "fake-team"
+                  }
+                },
+                {
+                  "key": "agentgateway.session",
+                  "value": {
+                    "stringValue": "session-chat"
+                  }
+                },
+                {
+                  "key": "url.scheme",
+                  "value": {
+                    "stringValue": "http"
+                  }
+                },
+                {
+                  "key": "server.port",
+                  "value": {
+                    "intValue": "52401"
+                  }
+                }
+              ],
+              "status": {}
+            },
+            {
+              "traceId": "f6793ca2bbab0fca26c673fefcc6ab92",
+              "spanId": "a0021b9d9fbba662",
+              "parentSpanId": "be6011469d03e04d",
+              "flags": 257,
+              "name": "POST",
+              "kind": "SPAN_KIND_CLIENT",
+              "startTimeUnixNano": "1797968256410395000",
+              "endTimeUnixNano": "1797968256415493000",
+              "attributes": [
+                {
+                  "key": "agentgateway.outbound.kind",
+                  "value": {
+                    "stringValue": "Primary"
+                  }
+                },
+                {
+                  "key": "agentgateway.outbound.subtype",
+                  "value": {
+                    "stringValue": "Llm"
+                  }
+                },
+                {
+                  "key": "http.method",
+                  "value": {
+                    "stringValue": "POST"
+                  }
+                },
+                {
+                  "key": "http.host",
+                  "value": {
+                    "stringValue": "127.0.0.1"
+                  }
+                },
+                {
+                  "key": "http.path",
+                  "value": {
+                    "stringValue": "/v1/chat/completions"
+                  }
+                },
+                {
+                  "key": "http.status",
+                  "value": {
+                    "intValue": "200"
+                  }
+                }
+              ],
+              "status": {}
+            },
+            {
+              "traceId": "3545d33c75040db5dfaac732c9dda512",
+              "spanId": "6cb16724edb1edaa",
+              "flags": 257,
+              "name": "POST /v1/chat/completions",
+              "kind": "SPAN_KIND_SERVER",
+              "startTimeUnixNano": "1797968256418906000",
+              "endTimeUnixNano": "1797968256420570000",
+              "attributes": [
+                {
+                  "key": "gateway",
+                  "value": {
+                    "stringValue": "default/default"
+                  }
+                },
+                {
+                  "key": "listener",
+                  "value": {
+                    "stringValue": "default"
+                  }
+                },
+                {
+                  "key": "route",
+                  "value": {
+                    "stringValue": "internal/llm:request"
+                  }
+                },
+                {
+                  "key": "endpoint",
+                  "value": {
+                    "stringValue": "127.0.0.1:52402"
+                  }
+                },
+                {
+                  "key": "client.address",
+                  "value": {
+                    "stringValue": "127.0.0.1"
+                  }
+                },
+                {
+                  "key": "http.request.method",
+                  "value": {
+                    "stringValue": "POST"
+                  }
+                },
+                {
+                  "key": "server.address",
+                  "value": {
+                    "stringValue": "127.0.0.1"
+                  }
+                },
+                {
+                  "key": "url.path",
+                  "value": {
+                    "stringValue": "/v1/chat/completions"
+                  }
+                },
+                {
+                  "key": "network.protocol.version",
+                  "value": {
+                    "stringValue": "1.1"
+                  }
+                },
+                {
+                  "key": "http.response.status_code",
+                  "value": {
+                    "intValue": "200"
+                  }
+                },
+                {
+                  "key": "trace.id",
+                  "value": {
+                    "stringValue": "3545d33c75040db5dfaac732c9dda512"
+                  }
+                },
+                {
+                  "key": "span.id",
+                  "value": {
+                    "stringValue": "6cb16724edb1edaa"
+                  }
+                },
+                {
+                  "key": "protocol",
+                  "value": {
+                    "stringValue": "llm"
+                  }
+                },
+                {
+                  "key": "gen_ai.operation.name",
+                  "value": {
+                    "stringValue": "chat"
+                  }
+                },
+                {
+                  "key": "gen_ai.provider.name",
+                  "value": {
+                    "stringValue": "openai"
+                  }
+                },
+                {
+                  "key": "gen_ai.request.model",
+                  "value": {
+                    "stringValue": "good"
+                  }
+                },
+                {
+                  "key": "gen_ai.response.model",
+                  "value": {
+                    "stringValue": "served"
+                  }
+                },
+                {
+                  "key": "gen_ai.response.id",
+                  "value": {
+                    "stringValue": "synthetic-stream"
+                  }
+                },
+                {
+                  "key": "agw.ai.original_model",
+                  "value": {
+                    "stringValue": "good"
+                  }
+                },
+                {
+                  "key": "gen_ai.usage.input_tokens",
+                  "value": {
+                    "intValue": "11"
+                  }
+                },
+                {
+                  "key": "gen_ai.usage.output_tokens",
+                  "value": {
+                    "intValue": "3"
+                  }
+                },
+                {
+                  "key": "agw.ai.time_to_first_token",
+                  "value": {
+                    "doubleValue": 0.001641709
+                  }
+                },
+                {
+                  "key": "agw.ai.time_per_output_token",
+                  "value": {
+                    "doubleValue": 7.347e-06
+                  }
+                },
+                {
+                  "key": "gen_ai.request.max_tokens",
+                  "value": {
+                    "intValue": "16"
+                  }
+                },
+                {
+                  "key": "duration",
+                  "value": {
+                    "stringValue": "1ms"
+                  }
+                },
+                {
+                  "key": "agentgateway.user",
+                  "value": {
+                    "stringValue": "fake-user"
+                  }
+                },
+                {
+                  "key": "agentgateway.group",
+                  "value": {
+                    "stringValue": "fake-team"
+                  }
+                },
+                {
+                  "key": "agentgateway.session",
+                  "value": {
+                    "stringValue": "session-chat-stream"
+                  }
+                },
+                {
+                  "key": "url.scheme",
+                  "value": {
+                    "stringValue": "http"
+                  }
+                },
+                {
+                  "key": "server.port",
+                  "value": {
+                    "intValue": "52401"
+                  }
+                }
+              ],
+              "status": {}
+            },
+            {
+              "traceId": "3545d33c75040db5dfaac732c9dda512",
+              "spanId": "912d21d6d3d2f630",
+              "parentSpanId": "6cb16724edb1edaa",
+              "flags": 257,
+              "name": "POST",
+              "kind": "SPAN_KIND_CLIENT",
+              "startTimeUnixNano": "1797968256418982000",
+              "endTimeUnixNano": "1797968256419599000",
+              "attributes": [
+                {
+                  "key": "agentgateway.outbound.kind",
+                  "value": {
+                    "stringValue": "Primary"
+                  }
+                },
+                {
+                  "key": "agentgateway.outbound.subtype",
+                  "value": {
+                    "stringValue": "Llm"
+                  }
+                },
+                {
+                  "key": "http.method",
+                  "value": {
+                    "stringValue": "POST"
+                  }
+                },
+                {
+                  "key": "http.host",
+                  "value": {
+                    "stringValue": "127.0.0.1"
+                  }
+                },
+                {
+                  "key": "http.path",
+                  "value": {
+                    "stringValue": "/v1/chat/completions"
+                  }
+                },
+                {
+                  "key": "http.status",
+                  "value": {
+                    "intValue": "200"
+                  }
+                }
+              ],
+              "status": {}
+            },
+            {
+              "traceId": "e900908dd39f14315bde8bdacf0a203d",
+              "spanId": "e44583efeb286a21",
+              "flags": 257,
+              "name": "POST /v1/responses",
+              "kind": "SPAN_KIND_SERVER",
+              "startTimeUnixNano": "1797968256420809000",
+              "endTimeUnixNano": "1797968256423175000",
+              "attributes": [
+                {
+                  "key": "gateway",
+                  "value": {
+                    "stringValue": "default/default"
+                  }
+                },
+                {
+                  "key": "listener",
+                  "value": {
+                    "stringValue": "default"
+                  }
+                },
+                {
+                  "key": "route",
+                  "value": {
+                    "stringValue": "internal/llm:request"
+                  }
+                },
+                {
+                  "key": "endpoint",
+                  "value": {
+                    "stringValue": "127.0.0.1:52402"
+                  }
+                },
+                {
+                  "key": "client.address",
+                  "value": {
+                    "stringValue": "127.0.0.1"
+                  }
+                },
+                {
+                  "key": "http.request.method",
+                  "value": {
+                    "stringValue": "POST"
+                  }
+                },
+                {
+                  "key": "server.address",
+                  "value": {
+                    "stringValue": "127.0.0.1"
+                  }
+                },
+                {
+                  "key": "url.path",
+                  "value": {
+                    "stringValue": "/v1/responses"
+                  }
+                },
+                {
+                  "key": "network.protocol.version",
+                  "value": {
+                    "stringValue": "1.1"
+                  }
+                },
+                {
+                  "key": "http.response.status_code",
+                  "value": {
+                    "intValue": "200"
+                  }
+                },
+                {
+                  "key": "trace.id",
+                  "value": {
+                    "stringValue": "e900908dd39f14315bde8bdacf0a203d"
+                  }
+                },
+                {
+                  "key": "span.id",
+                  "value": {
+                    "stringValue": "e44583efeb286a21"
+                  }
+                },
+                {
+                  "key": "protocol",
+                  "value": {
+                    "stringValue": "llm"
+                  }
+                },
+                {
+                  "key": "gen_ai.operation.name",
+                  "value": {
+                    "stringValue": "chat"
+                  }
+                },
+                {
+                  "key": "gen_ai.provider.name",
+                  "value": {
+                    "stringValue": "openai"
+                  }
+                },
+                {
+                  "key": "gen_ai.request.model",
+                  "value": {
+                    "stringValue": "good"
+                  }
+                },
+                {
+                  "key": "gen_ai.response.model",
+                  "value": {
+                    "stringValue": "served"
+                  }
+                },
+                {
+                  "key": "gen_ai.response.id",
+                  "value": {
+                    "stringValue": "synthetic-response"
+                  }
+                },
+                {
+                  "key": "gen_ai.response.finish_reasons",
+                  "value": {
+                    "arrayValue": {
+                      "values": [
+                        {
+                          "stringValue": "stop"
+                        }
+                      ]
+                    }
+                  }
+                },
+                {
+                  "key": "agw.ai.original_model",
+                  "value": {
+                    "stringValue": "good"
+                  }
+                },
+                {
+                  "key": "gen_ai.usage.input_tokens",
+                  "value": {
+                    "intValue": "11"
+                  }
+                },
+                {
+                  "key": "gen_ai.usage.output_tokens",
+                  "value": {
+                    "intValue": "3"
+                  }
+                },
+                {
+                  "key": "gen_ai.request.max_tokens",
+                  "value": {
+                    "intValue": "16"
+                  }
+                },
+                {
+                  "key": "duration",
+                  "value": {
+                    "stringValue": "2ms"
+                  }
+                },
+                {
+                  "key": "agentgateway.user",
+                  "value": {
+                    "stringValue": "fake-user"
+                  }
+                },
+                {
+                  "key": "agentgateway.group",
+                  "value": {
+                    "stringValue": "fake-team"
+                  }
+                },
+                {
+                  "key": "agentgateway.session",
+                  "value": {
+                    "stringValue": "session-responses"
+                  }
+                },
+                {
+                  "key": "url.scheme",
+                  "value": {
+                    "stringValue": "http"
+                  }
+                },
+                {
+                  "key": "server.port",
+                  "value": {
+                    "intValue": "52401"
+                  }
+                }
+              ],
+              "status": {}
+            },
+            {
+              "traceId": "e900908dd39f14315bde8bdacf0a203d",
+              "spanId": "a9a03818e109f7a6",
+              "parentSpanId": "e44583efeb286a21",
+              "flags": 257,
+              "name": "POST",
+              "kind": "SPAN_KIND_CLIENT",
+              "startTimeUnixNano": "1797968256421665000",
+              "endTimeUnixNano": "1797968256423164000",
+              "attributes": [
+                {
+                  "key": "agentgateway.outbound.kind",
+                  "value": {
+                    "stringValue": "Primary"
+                  }
+                },
+                {
+                  "key": "agentgateway.outbound.subtype",
+                  "value": {
+                    "stringValue": "Llm"
+                  }
+                },
+                {
+                  "key": "http.method",
+                  "value": {
+                    "stringValue": "POST"
+                  }
+                },
+                {
+                  "key": "http.host",
+                  "value": {
+                    "stringValue": "127.0.0.1"
+                  }
+                },
+                {
+                  "key": "http.path",
+                  "value": {
+                    "stringValue": "/v1/responses"
+                  }
+                },
+                {
+                  "key": "http.status",
+                  "value": {
+                    "intValue": "200"
+                  }
+                }
+              ],
+              "status": {}
+            },
+            {
+              "traceId": "c7322daa2268741a755400445c784384",
+              "spanId": "d43b8347a72c1865",
+              "flags": 257,
+              "name": "POST /v1/responses",
+              "kind": "SPAN_KIND_SERVER",
+              "startTimeUnixNano": "1797968256423471000",
+              "endTimeUnixNano": "1797968256425851000",
+              "attributes": [
+                {
+                  "key": "gateway",
+                  "value": {
+                    "stringValue": "default/default"
+                  }
+                },
+                {
+                  "key": "listener",
+                  "value": {
+                    "stringValue": "default"
+                  }
+                },
+                {
+                  "key": "route",
+                  "value": {
+                    "stringValue": "internal/llm:request"
+                  }
+                },
+                {
+                  "key": "endpoint",
+                  "value": {
+                    "stringValue": "127.0.0.1:52402"
+                  }
+                },
+                {
+                  "key": "client.address",
+                  "value": {
+                    "stringValue": "127.0.0.1"
+                  }
+                },
+                {
+                  "key": "http.request.method",
+                  "value": {
+                    "stringValue": "POST"
+                  }
+                },
+                {
+                  "key": "server.address",
+                  "value": {
+                    "stringValue": "127.0.0.1"
+                  }
+                },
+                {
+                  "key": "url.path",
+                  "value": {
+                    "stringValue": "/v1/responses"
+                  }
+                },
+                {
+                  "key": "network.protocol.version",
+                  "value": {
+                    "stringValue": "1.1"
+                  }
+                },
+                {
+                  "key": "http.response.status_code",
+                  "value": {
+                    "intValue": "200"
+                  }
+                },
+                {
+                  "key": "trace.id",
+                  "value": {
+                    "stringValue": "c7322daa2268741a755400445c784384"
+                  }
+                },
+                {
+                  "key": "span.id",
+                  "value": {
+                    "stringValue": "d43b8347a72c1865"
+                  }
+                },
+                {
+                  "key": "protocol",
+                  "value": {
+                    "stringValue": "llm"
+                  }
+                },
+                {
+                  "key": "gen_ai.operation.name",
+                  "value": {
+                    "stringValue": "chat"
+                  }
+                },
+                {
+                  "key": "gen_ai.provider.name",
+                  "value": {
+                    "stringValue": "openai"
+                  }
+                },
+                {
+                  "key": "gen_ai.request.model",
+                  "value": {
+                    "stringValue": "good"
+                  }
+                },
+                {
+                  "key": "gen_ai.response.model",
+                  "value": {
+                    "stringValue": "served"
+                  }
+                },
+                {
+                  "key": "gen_ai.response.id",
+                  "value": {
+                    "stringValue": "synthetic-response"
+                  }
+                },
+                {
+                  "key": "agw.ai.original_model",
+                  "value": {
+                    "stringValue": "good"
+                  }
+                },
+                {
+                  "key": "gen_ai.usage.input_tokens",
+                  "value": {
+                    "intValue": "11"
+                  }
+                },
+                {
+                  "key": "gen_ai.usage.output_tokens",
+                  "value": {
+                    "intValue": "3"
+                  }
+                },
+                {
+                  "key": "agw.ai.time_to_first_token",
+                  "value": {
+                    "doubleValue": 0.001175375
+                  }
+                },
+                {
+                  "key": "agw.ai.time_per_output_token",
+                  "value": {
+                    "doubleValue": 0.000401472
+                  }
+                },
+                {
+                  "key": "gen_ai.request.max_tokens",
+                  "value": {
+                    "intValue": "16"
+                  }
+                },
+                {
+                  "key": "duration",
+                  "value": {
+                    "stringValue": "2ms"
+                  }
+                },
+                {
+                  "key": "agentgateway.user",
+                  "value": {
+                    "stringValue": "fake-user"
+                  }
+                },
+                {
+                  "key": "agentgateway.group",
+                  "value": {
+                    "stringValue": "fake-team"
+                  }
+                },
+                {
+                  "key": "agentgateway.session",
+                  "value": {
+                    "stringValue": "session-responses-stream"
+                  }
+                },
+                {
+                  "key": "url.scheme",
+                  "value": {
+                    "stringValue": "http"
+                  }
+                },
+                {
+                  "key": "server.port",
+                  "value": {
+                    "intValue": "52401"
+                  }
+                }
+              ],
+              "status": {}
+            },
+            {
+              "traceId": "c7322daa2268741a755400445c784384",
+              "spanId": "a7002063245f97bf",
+              "parentSpanId": "d43b8347a72c1865",
+              "flags": 257,
+              "name": "POST",
+              "kind": "SPAN_KIND_CLIENT",
+              "startTimeUnixNano": "1797968256423504000",
+              "endTimeUnixNano": "1797968256423773000",
+              "attributes": [
+                {
+                  "key": "agentgateway.outbound.kind",
+                  "value": {
+                    "stringValue": "Primary"
+                  }
+                },
+                {
+                  "key": "agentgateway.outbound.subtype",
+                  "value": {
+                    "stringValue": "Llm"
+                  }
+                },
+                {
+                  "key": "http.method",
+                  "value": {
+                    "stringValue": "POST"
+                  }
+                },
+                {
+                  "key": "http.host",
+                  "value": {
+                    "stringValue": "127.0.0.1"
+                  }
+                },
+                {
+                  "key": "http.path",
+                  "value": {
+                    "stringValue": "/v1/responses"
+                  }
+                },
+                {
+                  "key": "http.status",
+                  "value": {
+                    "intValue": "200"
+                  }
+                }
+              ],
+              "status": {}
+            },
+            {
+              "traceId": "b263f2ee89994b520731055c8292cda1",
+              "spanId": "7282004c4f494cb9",
+              "flags": 257,
+              "name": "POST /v1/messages",
+              "kind": "SPAN_KIND_SERVER",
+              "startTimeUnixNano": "1797968256426078000",
+              "endTimeUnixNano": "1797968256427630000",
+              "attributes": [
+                {
+                  "key": "gateway",
+                  "value": {
+                    "stringValue": "default/default"
+                  }
+                },
+                {
+                  "key": "listener",
+                  "value": {
+                    "stringValue": "default"
+                  }
+                },
+                {
+                  "key": "route",
+                  "value": {
+                    "stringValue": "internal/llm:request"
+                  }
+                },
+                {
+                  "key": "endpoint",
+                  "value": {
+                    "stringValue": "127.0.0.1:52402"
+                  }
+                },
+                {
+                  "key": "client.address",
+                  "value": {
+                    "stringValue": "127.0.0.1"
+                  }
+                },
+                {
+                  "key": "http.request.method",
+                  "value": {
+                    "stringValue": "POST"
+                  }
+                },
+                {
+                  "key": "server.address",
+                  "value": {
+                    "stringValue": "127.0.0.1"
+                  }
+                },
+                {
+                  "key": "url.path",
+                  "value": {
+                    "stringValue": "/v1/messages"
+                  }
+                },
+                {
+                  "key": "network.protocol.version",
+                  "value": {
+                    "stringValue": "1.1"
+                  }
+                },
+                {
+                  "key": "http.response.status_code",
+                  "value": {
+                    "intValue": "200"
+                  }
+                },
+                {
+                  "key": "trace.id",
+                  "value": {
+                    "stringValue": "b263f2ee89994b520731055c8292cda1"
+                  }
+                },
+                {
+                  "key": "span.id",
+                  "value": {
+                    "stringValue": "7282004c4f494cb9"
+                  }
+                },
+                {
+                  "key": "protocol",
+                  "value": {
+                    "stringValue": "llm"
+                  }
+                },
+                {
+                  "key": "gen_ai.operation.name",
+                  "value": {
+                    "stringValue": "chat"
+                  }
+                },
+                {
+                  "key": "gen_ai.provider.name",
+                  "value": {
+                    "stringValue": "anthropic"
+                  }
+                },
+                {
+                  "key": "gen_ai.request.model",
+                  "value": {
+                    "stringValue": "msg"
+                  }
+                },
+                {
+                  "key": "gen_ai.response.model",
+                  "value": {
+                    "stringValue": "served"
+                  }
+                },
+                {
+                  "key": "gen_ai.response.id",
+                  "value": {
+                    "stringValue": "synthetic-msg"
+                  }
+                },
+                {
+                  "key": "gen_ai.response.finish_reasons",
+                  "value": {
+                    "arrayValue": {
+                      "values": [
+                        {
+                          "stringValue": "end_turn"
+                        }
+                      ]
+                    }
+                  }
+                },
+                {
+                  "key": "agw.ai.original_model",
+                  "value": {
+                    "stringValue": "msg"
+                  }
+                },
+                {
+                  "key": "gen_ai.usage.input_tokens",
+                  "value": {
+                    "intValue": "11"
+                  }
+                },
+                {
+                  "key": "gen_ai.usage.output_tokens",
+                  "value": {
+                    "intValue": "3"
+                  }
+                },
+                {
+                  "key": "gen_ai.request.max_tokens",
+                  "value": {
+                    "intValue": "16"
+                  }
+                },
+                {
+                  "key": "duration",
+                  "value": {
+                    "stringValue": "1ms"
+                  }
+                },
+                {
+                  "key": "agentgateway.user",
+                  "value": {
+                    "stringValue": "fake-user"
+                  }
+                },
+                {
+                  "key": "agentgateway.group",
+                  "value": {
+                    "stringValue": "fake-team"
+                  }
+                },
+                {
+                  "key": "agentgateway.session",
+                  "value": {
+                    "stringValue": "session-messages"
+                  }
+                },
+                {
+                  "key": "url.scheme",
+                  "value": {
+                    "stringValue": "http"
+                  }
+                },
+                {
+                  "key": "server.port",
+                  "value": {
+                    "intValue": "52401"
+                  }
+                }
+              ],
+              "status": {}
+            },
+            {
+              "traceId": "b263f2ee89994b520731055c8292cda1",
+              "spanId": "59ef1d2de0dc302b",
+              "parentSpanId": "7282004c4f494cb9",
+              "flags": 257,
+              "name": "POST",
+              "kind": "SPAN_KIND_CLIENT",
+              "startTimeUnixNano": "1797968256426854000",
+              "endTimeUnixNano": "1797968256427624000",
+              "attributes": [
+                {
+                  "key": "agentgateway.outbound.kind",
+                  "value": {
+                    "stringValue": "Primary"
+                  }
+                },
+                {
+                  "key": "agentgateway.outbound.subtype",
+                  "value": {
+                    "stringValue": "Llm"
+                  }
+                },
+                {
+                  "key": "http.method",
+                  "value": {
+                    "stringValue": "POST"
+                  }
+                },
+                {
+                  "key": "http.host",
+                  "value": {
+                    "stringValue": "127.0.0.1"
+                  }
+                },
+                {
+                  "key": "http.path",
+                  "value": {
+                    "stringValue": "/v1/messages"
+                  }
+                },
+                {
+                  "key": "http.status",
+                  "value": {
+                    "intValue": "200"
+                  }
+                }
+              ],
+              "status": {}
+            },
+            {
+              "traceId": "1b9fd1fb3755aa1a661b34c84d5c43b1",
+              "spanId": "b4cb43122eff68be",
+              "flags": 257,
+              "name": "POST /v1/messages",
+              "kind": "SPAN_KIND_SERVER",
+              "startTimeUnixNano": "1797968256427894000",
+              "endTimeUnixNano": "1797968256428819000",
+              "attributes": [
+                {
+                  "key": "gateway",
+                  "value": {
+                    "stringValue": "default/default"
+                  }
+                },
+                {
+                  "key": "listener",
+                  "value": {
+                    "stringValue": "default"
+                  }
+                },
+                {
+                  "key": "route",
+                  "value": {
+                    "stringValue": "internal/llm:request"
+                  }
+                },
+                {
+                  "key": "endpoint",
+                  "value": {
+                    "stringValue": "127.0.0.1:52402"
+                  }
+                },
+                {
+                  "key": "client.address",
+                  "value": {
+                    "stringValue": "127.0.0.1"
+                  }
+                },
+                {
+                  "key": "http.request.method",
+                  "value": {
+                    "stringValue": "POST"
+                  }
+                },
+                {
+                  "key": "server.address",
+                  "value": {
+                    "stringValue": "127.0.0.1"
+                  }
+                },
+                {
+                  "key": "url.path",
+                  "value": {
+                    "stringValue": "/v1/messages"
+                  }
+                },
+                {
+                  "key": "network.protocol.version",
+                  "value": {
+                    "stringValue": "1.1"
+                  }
+                },
+                {
+                  "key": "http.response.status_code",
+                  "value": {
+                    "intValue": "200"
+                  }
+                },
+                {
+                  "key": "trace.id",
+                  "value": {
+                    "stringValue": "1b9fd1fb3755aa1a661b34c84d5c43b1"
+                  }
+                },
+                {
+                  "key": "span.id",
+                  "value": {
+                    "stringValue": "b4cb43122eff68be"
+                  }
+                },
+                {
+                  "key": "protocol",
+                  "value": {
+                    "stringValue": "llm"
+                  }
+                },
+                {
+                  "key": "gen_ai.operation.name",
+                  "value": {
+                    "stringValue": "chat"
+                  }
+                },
+                {
+                  "key": "gen_ai.provider.name",
+                  "value": {
+                    "stringValue": "anthropic"
+                  }
+                },
+                {
+                  "key": "gen_ai.request.model",
+                  "value": {
+                    "stringValue": "msg"
+                  }
+                },
+                {
+                  "key": "gen_ai.response.model",
+                  "value": {
+                    "stringValue": "served"
+                  }
+                },
+                {
+                  "key": "gen_ai.response.id",
+                  "value": {
+                    "stringValue": "synthetic-msg"
+                  }
+                },
+                {
+                  "key": "gen_ai.response.finish_reasons",
+                  "value": {
+                    "arrayValue": {
+                      "values": [
+                        {
+                          "stringValue": "end_turn"
+                        }
+                      ]
+                    }
+                  }
+                },
+                {
+                  "key": "agw.ai.original_model",
+                  "value": {
+                    "stringValue": "msg"
+                  }
+                },
+                {
+                  "key": "gen_ai.usage.input_tokens",
+                  "value": {
+                    "intValue": "11"
+                  }
+                },
+                {
+                  "key": "gen_ai.usage.output_tokens",
+                  "value": {
+                    "intValue": "3"
+                  }
+                },
+                {
+                  "key": "agw.ai.time_to_first_token",
+                  "value": {
+                    "doubleValue": 0.000893041
+                  }
+                },
+                {
+                  "key": "agw.ai.time_per_output_token",
+                  "value": {
+                    "doubleValue": 1.0667e-05
+                  }
+                },
+                {
+                  "key": "gen_ai.request.max_tokens",
+                  "value": {
+                    "intValue": "16"
+                  }
+                },
+                {
+                  "key": "duration",
+                  "value": {
+                    "stringValue": "0ms"
+                  }
+                },
+                {
+                  "key": "agentgateway.user",
+                  "value": {
+                    "stringValue": "fake-user"
+                  }
+                },
+                {
+                  "key": "agentgateway.group",
+                  "value": {
+                    "stringValue": "fake-team"
+                  }
+                },
+                {
+                  "key": "agentgateway.session",
+                  "value": {
+                    "stringValue": "session-messages-stream"
+                  }
+                },
+                {
+                  "key": "url.scheme",
+                  "value": {
+                    "stringValue": "http"
+                  }
+                },
+                {
+                  "key": "server.port",
+                  "value": {
+                    "intValue": "52401"
+                  }
+                }
+              ],
+              "status": {}
+            },
+            {
+              "traceId": "1b9fd1fb3755aa1a661b34c84d5c43b1",
+              "spanId": "b10c7daa519a85de",
+              "parentSpanId": "b4cb43122eff68be",
+              "flags": 257,
+              "name": "POST",
+              "kind": "SPAN_KIND_CLIENT",
+              "startTimeUnixNano": "1797968256427930000",
+              "endTimeUnixNano": "1797968256428184000",
+              "attributes": [
+                {
+                  "key": "agentgateway.outbound.kind",
+                  "value": {
+                    "stringValue": "Primary"
+                  }
+                },
+                {
+                  "key": "agentgateway.outbound.subtype",
+                  "value": {
+                    "stringValue": "Llm"
+                  }
+                },
+                {
+                  "key": "http.method",
+                  "value": {
+                    "stringValue": "POST"
+                  }
+                },
+                {
+                  "key": "http.host",
+                  "value": {
+                    "stringValue": "127.0.0.1"
+                  }
+                },
+                {
+                  "key": "http.path",
+                  "value": {
+                    "stringValue": "/v1/messages"
+                  }
+                },
+                {
+                  "key": "http.status",
+                  "value": {
+                    "intValue": "200"
+                  }
+                }
+              ],
+              "status": {}
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -4,6 +4,7 @@
 
 import base64
 import io
+import json
 from pathlib import Path
 import subprocess
 import tempfile
@@ -11,7 +12,7 @@ from types import SimpleNamespace
 import unittest
 from unittest.mock import patch
 
-from check import SENTINELS, hash_key, no_sentinels, run, verify_readme_reports, workload
+from check import SENTINELS, hash_key, jwt, no_sentinels, run, verify_readme_reports, workload
 
 INVESTIGATE = (
     "1 of 10 tracked sessions flagged for review: 91.00% of attributed model attempts.\n"
@@ -25,6 +26,14 @@ SCAN = (
 
 
 class PrivacyChecks(unittest.TestCase):
+    def test_synthetic_jwt_does_not_invent_groups(self):
+        with patch("check.subprocess.run", return_value=SimpleNamespace(stdout=b"test-signature")):
+            token = jwt(Path("unused-test-key"), "synthetic-user")
+        payload = token.split(".")[1]
+        claims = json.loads(base64.urlsafe_b64decode(payload + "=" * (-len(payload) % 4)))
+        self.assertEqual(claims["sub"], "synthetic-user")
+        self.assertNotIn("groups", claims)
+
     def test_every_sentinel_is_detected(self):
         for sentinel in SENTINELS:
             with self.subTest(sentinel=sentinel):
