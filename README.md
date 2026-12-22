@@ -66,6 +66,7 @@ queries for investigating your own traffic, including unexpected "token maxing."
 
 | Your path | Start here | What you'll see |
 | --- | --- | --- |
+| Check your deployed config's privacy | [Canary proof](docs/PRIVACY_PROOF.md) | Fresh readback and canary scans for metrics, logs, summaries and each forwarded trace copy |
 | Claude Code and Codex traces (TraceLab) | [Replay the recorded investigation](examples/tracelab/README.md) | Three sessions behind a 17% overnight token increase, checked against source totals |
 | Kubernetes summary files and alerts | [Export and readback](docs/SUMMARY_EXPORT_HELM.md) / [alerts](docs/ALERTING.md) | Local `investigate` and `scan`, plus optional Prometheus alerts |
 | Several teams or collectors | [Summary exchange](docs/SUMMARY_EXCHANGE.md) / [fleetdiff](https://github.com/llm-measurement/fleetdiff) | Combine compatible measurements and compare windows while each team keeps its backend |

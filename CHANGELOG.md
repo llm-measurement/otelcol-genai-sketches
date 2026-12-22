@@ -2,6 +2,12 @@
 
 Notable user-visible changes are recorded here.
 
+## Unreleased
+
+- Add `make privacy-proof`: send synthetic canaries through an operator-supplied
+  collector config and check fresh metrics, top-k logs, summary payloads and every
+  forwarded trace copy. Unreadable, missing or stale evidence fails the check.
+
 ## Helm chart 0.9.0
 
 Pin the published, signed collector v0.9.0 image index by digest. This brings

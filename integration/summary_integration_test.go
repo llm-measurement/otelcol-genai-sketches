@@ -5,20 +5,19 @@
 package integration
 
 import (
-	"bytes"
 	"context"
 	"fmt"
 	"os"
 	"os/exec"
 	"path/filepath"
 	"regexp"
-	"strings"
 	"testing"
 	"time"
 
 	"github.com/llm-measurement/llm-sketchkit/go/sketchkit/frequentitems"
 	"github.com/llm-measurement/llm-sketchkit/go/sketchkit/hllpp"
 	"github.com/llm-measurement/llm-sketchkit/go/sketchkit/summary"
+	"github.com/llm-measurement/otelcol-genai-sketches/internal/privacyproof"
 	"go.yaml.in/yaml/v3"
 )
 
@@ -96,14 +95,9 @@ func TestIndependentCollectorsExportMergeablePrivateSummaries(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		for _, sentinel := range append(sentinels, "SUMMARY_PRIVATE_SESSION") {
-			if strings.Contains(metrics, sentinel) || strings.Contains(logs, sentinel) || bytes.Contains(encoded, []byte(sentinel)) {
-				t.Fatal("raw sentinel leaked to exported surface")
-			}
-			for _, payload := range doc.Sketches {
-				if bytes.Contains(payload.Data, []byte(sentinel)) {
-					t.Fatal("raw sentinel concealed inside base64 payload")
-				}
+		for name, surface := range map[string][]byte{"metrics": []byte(metrics), "logs": []byte(logs), "summary": encoded} {
+			if err := privacyproof.Scan(surface, append(sentinels, "SUMMARY_PRIVATE_SESSION")); err != nil {
+				t.Fatal("sentinel check failed", name, err)
 			}
 		}
 	}

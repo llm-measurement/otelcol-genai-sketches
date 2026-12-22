@@ -7,9 +7,11 @@ package integration
 
 import (
 	"bytes"
+	"regexp"
 	"strings"
 	"sync"
 	"testing"
+	"time"
 )
 
 // Collector logs are written by exec's copy goroutine while tests poll them.
@@ -53,5 +55,21 @@ func TestCollectorOutputConcurrentSnapshots(t *testing.T) {
 	workers.Wait()
 	if got := strings.Count(output.String(), "entry\n"); got != 4*count {
 		t.Fatalf("entries=%d want %d", got, 4*count)
+	}
+}
+
+func TestCollectorOutputWaitsForCompleteRecord(t *testing.T) {
+	var output collectorOutput
+	_, _ = output.Write([]byte("topk snapshot {\"payload\":\""))
+	done := make(chan struct{})
+	go func() {
+		defer close(done)
+		time.Sleep(100 * time.Millisecond)
+		_, _ = output.Write([]byte("safe\"}\n"))
+	}()
+	defer func() { <-done }()
+	got := waitForOutputEventually(t, &output, regexp.MustCompile("topk snapshot"))
+	if want := "topk snapshot {\"payload\":\"safe\"}\n"; got != want {
+		t.Fatalf("read before the complete log record arrived: %q", got)
 	}
 }

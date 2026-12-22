@@ -32,6 +32,10 @@ check:
 	GOCACHE=$(GOCACHE) GOMODCACHE=$(GOMODCACHE) go -C connector/genaisketchconnector test ./...
 	GOCACHE=$(GOCACHE) GOMODCACHE=$(GOMODCACHE) go -C converter/otlphttpkeepaliveconverter test ./...
 
+.PHONY: privacy-proof
+privacy-proof:
+	GOWORK=off GOCACHE=$(GOCACHE) GOMODCACHE=$(GOMODCACHE) go run ./cmd/privacy-proof $(PRIVACY_ARGS)
+
 .PHONY: license-check
 license-check: $(DIST_BINARY) $(GO_LICENSES)
 	cp LICENSE dist/LICENSE
