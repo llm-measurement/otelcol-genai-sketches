@@ -117,6 +117,27 @@ func TestAgentGatewayRecipeAccessLogPrivacy(t *testing.T) {
 	}
 }
 
+func TestAgentGatewayRecipeChartEgress(t *testing.T) {
+	data, err := os.ReadFile("examples/integrations/agentgateway/chart-values.yaml")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var config map[string]any
+	if err := yaml.Unmarshal(data, &config); err != nil {
+		t.Fatal(err)
+	}
+	want := map[string]any{"egress": []any{map[string]any{
+		"to": []any{map[string]any{
+			"namespaceSelector": map[string]any{"matchLabels": map[string]any{"kubernetes.io/metadata.name": "observability"}},
+			"podSelector":       map[string]any{"matchLabels": map[string]any{"app.kubernetes.io/name": "existing-collector"}},
+		}},
+		"ports": []any{map[string]any{"protocol": "TCP", "port": 4317}},
+	}}}
+	if !reflect.DeepEqual(config["networkPolicy"], want) || config["shadow"].(map[string]any)["endpoint"] != "existing-collector.observability.svc.cluster.local:4317" {
+		t.Fatal("shadow backend must have an explicit least-privilege egress rule")
+	}
+}
+
 func TestAgentGatewayRecipeNativeValidation(t *testing.T) {
 	binary := os.Getenv("AGENTGATEWAY_BIN")
 	if binary == "" {

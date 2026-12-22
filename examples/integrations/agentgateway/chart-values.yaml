@@ -8,6 +8,14 @@ shadow:
   enabled: true
   endpoint: existing-collector.observability.svc.cluster.local:4317
   insecure: false
+networkPolicy:
+  egress:
+    - to:
+        - namespaceSelector:
+            matchLabels: {kubernetes.io/metadata.name: observability}
+          podSelector:
+            matchLabels: {app.kubernetes.io/name: existing-collector}
+      ports: [{protocol: TCP, port: 4317}]
 connector:
   weights:
     reasoning_output_tokens_from: [gen_ai.usage.reasoning_tokens, gen_ai.usage.reasoning.output_tokens]

@@ -200,6 +200,10 @@ helm template rankings \
 
 Set up the hashing secret and receiver security using the
 [deployment guide](../../../docs/DEPLOYMENT.md) before deploying.
+The example egress rule allows TCP 4317 only to pods labelled
+`app.kubernetes.io/name=existing-collector` in namespace `observability`.
+Replace the endpoint and both selectors together to match your approved backend;
+do not disable the chart's network policy to make forwarding work.
 For summary files and local investigation, add the storage and readback settings
 from [Summary Export With Helm](../../../docs/SUMMARY_EXPORT_HELM.md).
 
