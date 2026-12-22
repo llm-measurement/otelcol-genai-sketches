@@ -10,6 +10,7 @@ import (
 	"encoding/json"
 	"errors"
 	"io"
+	"net/netip"
 
 	"github.com/llm-measurement/llm-sketchkit/go/sketchkit/bloom"
 	"github.com/llm-measurement/llm-sketchkit/go/sketchkit/frequentitems"
@@ -187,6 +188,11 @@ func (s *scanner) text(value string, depth int) error {
 	}
 	trimmed := bytes.TrimSpace([]byte(value))
 	if jsonStart(trimmed) {
+		// Wildcard collector listeners are logged as [::]:port. A complete
+		// numeric IP endpoint cannot contain a canary and is not a JSON array.
+		if _, err := netip.ParseAddrPort(string(trimmed)); err == nil {
+			return nil
+		}
 		return s.documents(trimmed, depth+1)
 	}
 	return nil

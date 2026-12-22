@@ -77,6 +77,27 @@ func TestTypedSketchCannotBeMistakenForQuotedJSON(t *testing.T) {
 	}
 }
 
+func TestScanDistinguishesIPv6ListenersFromStructuredPayloads(t *testing.T) {
+	for _, endpoint := range []string{"[::]:4317", "[2001:db8::1]:8889"} {
+		data, err := json.Marshal(map[string]string{"endpoint": endpoint})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if err := Scan(data, []string{"FAKE_PRIVATE"}); err != nil {
+			t.Fatalf("valid collector listener rejected: %v", err)
+		}
+	}
+	for _, text := range []string{`["\u0046AKE_PRIVATE"]`, `["safe"`, `[::]:not-a-port`} {
+		data, err := json.Marshal(map[string]string{"endpoint": text})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if Scan(data, []string{"FAKE_PRIVATE"}) == nil {
+			t.Fatal("private or malformed structured payload passed as an endpoint")
+		}
+	}
+}
+
 func TestScanSharesWorkAndCancellationAcrossBodies(t *testing.T) {
 	ctx, cancel := context.WithCancel(context.Background())
 	cancel()
