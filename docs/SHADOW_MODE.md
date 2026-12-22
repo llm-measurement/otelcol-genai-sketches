@@ -151,6 +151,12 @@ prompts or identifiers must not leave the application boundary, disable content
 capture at instrumentation or redact before the fan-out. Hashing inside
 `genaisketch` does not sanitize another exporter's copy.
 
+For an opt-in backend-branch attribute allowlist, see the
+[redaction recipe](../examples/shadow-mode/redaction/README.md). It preserves the
+original sketch inputs in a separate receiver-level pipeline. The recipe has an
+explicit metadata contract: names, status messages, link attributes and allowed
+attribute values are not made safe by `allowed_keys`.
+
 ## What CI Verifies
 
 The integration suite sends one trace through each built-in forwarding path and

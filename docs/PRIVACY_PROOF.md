@@ -86,6 +86,10 @@ claim that a backend deleted historical data, that the supplied config matches a
 remote process automatically, or that five canaries prove every possible field
 safe. Keep application content out of other span metadata as well.
 
+For attribute-restricted forwarding, use the opt-in [redaction recipe](../examples/shadow-mode/redaction/README.md).
+It keeps sketch inputs local and applies `allowed_keys` to the backend copy;
+read its non-sensitive-metadata contract before enabling that branch.
+
 The integration suite runs the same scanner on real collector exports and plants
 leaks in every surface, including decoded sketch state. To reproduce:
 
