@@ -8,7 +8,7 @@ on:
       release_tag:
         description: Existing collector release to verify without republishing
         required: true
-        default: v0.6.2
+        default: v0.10.0
         type: string
   workflow_call:
     inputs:
@@ -22,27 +22,33 @@ permissions:
 jobs:
   verify:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 40
     env:
       GOWORK: "off"
       RELEASE_TAG: ${{ inputs.release_tag }}
       IMAGE_NAME: ghcr.io/llm-measurement/otelcol-genai-sketches
+      GOCACHE: ${{ runner.temp }}/outsider-go-cache
+      GOMODCACHE: ${{ runner.temp }}/outsider-go-mod
+      DOCKER_CONFIG: ${{ runner.temp }}/outsider-docker
     steps:
       - name: Validate release tag
         run: '[[ "${RELEASE_TAG}" =~ ^v[0-9]+\.[0-9]+\.[0-9]+(-[A-Za-z0-9.-]+)?$ ]]'
 
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          ref: ${{ inputs.release_tag }}
-          persist-credentials: false
+      - name: Clone the public release without credentials
+        env:
+          GIT_CONFIG_GLOBAL: /dev/null
+          GIT_TERMINAL_PROMPT: "0"
+        run: |
+          test "$GITHUB_REPOSITORY" = llm-measurement/otelcol-genai-sketches
+          git -c credential.helper= clone --depth 1 --branch "$RELEASE_TAG" \
+            https://github.com/llm-measurement/otelcol-genai-sketches.git .
+          status="$(git status --porcelain)"
+          test -z "$status"
 
       - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
         with:
           go-version: "1.26.12"
-          cache: true
-          cache-dependency-path: |
-            go.sum
-            connector/genaisketchconnector/go.sum
+          cache: false
 
       - name: Set up QEMU
         uses: docker/setup-qemu-action@99012661954931238ded8c8b007157a8430204e1 # v4
@@ -88,4 +94,24 @@ jobs:
               -count=1 -timeout=5m -v
             printf '%s: %s passed (%s)\n' \
               "${arch}" "$tests" "${digest}" >> "${GITHUB_STEP_SUMMARY}"
+            if test -f integration/redaction_privacy_test.go; then
+              GENAI_TEST_PLATFORM="linux/${arch}" go test -tags integration ./integration \
+                -run '^TestRedaction(PrivacyProofRun|PrivacyFanout|AttributeCoverage|KnownLimits)$' \
+                -count=1 -timeout=5m -v
+            fi
+            if test -f integration/model_usage_agentgateway181_test.go; then
+              GENAI_TEST_PLATFORM="linux/${arch}" go test -tags integration ./integration \
+                -run '^TestAgentGateway181ModelUsageProfilesRealOTLP$' \
+                -count=1 -timeout=8m -v
+            fi
           done
+
+      - name: Follow the README synthetic demo
+        run: |
+          grep -F 'sh examples/demo.sh up' README.md
+          trap 'sh examples/demo.sh down' EXIT
+          sh examples/demo.sh up
+          sleep 60
+          curl --fail --retry 10 --retry-delay 3 --retry-all-errors http://127.0.0.1:3000/api/health
+          curl --fail --retry 10 --retry-delay 3 --retry-all-errors http://127.0.0.1:9090/-/ready
+          sh examples/demo.sh investigate

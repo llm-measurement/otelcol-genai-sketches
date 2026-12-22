@@ -204,7 +204,7 @@ def verify(root, secret, starts, fleetdiff, *, span_source="real gateway"):
     quiet = command([fleetdiff, "scan", str(quiet_dir), "--expected", "app", "--baseline", "6",
                      "--as-of", as_of, "--format", "json"])
     check(json.loads(quiet.stdout)["unusual_windows"] == 0, "quiet control flagged")
-    print("PASS: fleetdiff v0.5.0 investigate (91% user/session share); scan exit 3; quiet control exit 0")
+    print("PASS: fleetdiff v0.15.0 investigate (91% user/session share); scan exit 3; quiet control exit 0")
 
     snapshots = []
     for line in (root / "collector.log").read_text().splitlines():
@@ -277,11 +277,11 @@ def run(args):
         (root / "jwks.json").write_text(json.dumps({"keys": [{"kty": "RSA", "n": b64(bytes.fromhex(modulus)),
                                                             "e": "AQAB", "kid": "recipe", "alg": "RS256"}]}))
         (root / "tokens.json").write_text(json.dumps([jwt(key, user) for user in USERS]))
-        check(command([fleetdiff, "--version"]).stdout.startswith("fleetdiff v0.5.0 "), "use released fleetdiff v0.5.0")
+        check(command([fleetdiff, "--version"]).stdout.startswith("fleetdiff v0.15.0 "), "use released fleetdiff v0.15.0")
         dc("up", "-d", "--wait", "--wait-timeout", "120")
         time.sleep(8)
         version = dc("exec", "-T", "collector", "/otelcol-genai-sketches", "--version").stdout
-        check("version 0.3.2" in version, "collector release mismatch")
+        check("version 0.9.0" in version, "collector release mismatch")
         dc("exec", "-T", "provider", "python", "-B", "/recipe/check.py", "--traffic", "--gateway", args.gateway,
            "--counts", "[]")
         starts = []

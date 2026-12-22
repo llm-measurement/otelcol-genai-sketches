@@ -4,8 +4,8 @@ One user goes from **1,200 to 10,920 tokens**. One session goes from **10% to 91
 of model attempts**. The application total stays at 12,000 tokens per window, so
 a totals chart alone would miss the change.
 
-This recipe sends synthetic requests through **agentgateway v1.6.0**, then uses
-**collector v0.3.2** and **fleetdiff v0.5.0** to find the change:
+This recipe targets **agentgateway v1.8.1**, **collector v0.9.0** and
+**fleetdiff v0.15.0** with synthetic requests to find the change:
 
 `fleetdiff investigate`, opening lines:
 
@@ -29,8 +29,20 @@ The same recipe also runs through [Agent Router, captured as Envoy AI Gateway 1.
 
 ## Run It
 
-Verify the pinned collector v0.3.2 image's signature and provenance using
-[Deployment](../../../docs/DEPLOYMENT.md#verify-an-image) before running the recipe.
+Verify the pinned collector v0.9.0 image's signature and provenance using
+[Deployment](../../../docs/DEPLOYMENT.md#verify-an-image), selecting `RELEASE=v0.9.0`
+and this recipe's digest rather than the guide's example version.
+
+The December 22, 2026 pin refresh checked the official
+[Collector release digest](https://github.com/llm-measurement/otelcol-genai-sketches/releases/download/v0.9.0/image-digest.txt),
+[stable chart digest](https://github.com/llm-measurement/otelcol-genai-sketches/releases/download/chart-v0.9.0/chart-digest.txt)
+and registry manifest bytes. Agentgateway's
+[v1.8.1 release workflow](https://github.com/agentgateway/agentgateway/blob/v1.8.1/.github/workflows/release.yml)
+publishes the pinned GHCR image; the configuration matches its
+[released schema](https://github.com/agentgateway/agentgateway/blob/v1.8.1/schema/config.json).
+These checks do not qualify container runtime. The report excerpts and captured
+gateway mappings below are historical checks on agentgateway 1.6.0. Rerun the
+full recipe to qualify the refreshed stack; retain the assertions as acceptance gates.
 
 From the repository root, with Docker Compose, Python 3.10+, OpenSSL, curl and
 [GitHub CLI](https://cli.github.com/) installed. Install the released fleetdiff
@@ -40,10 +52,10 @@ attestation and archive checksum:
 ```sh
 mkdir -p .cache
 curl --fail --location --proto '=https' --tlsv1.2 \
-  https://raw.githubusercontent.com/llm-measurement/fleetdiff/v0.5.0/scripts/install.sh \
+  https://raw.githubusercontent.com/llm-measurement/fleetdiff/v0.15.0/scripts/install.sh \
   -o .cache/install-fleetdiff.sh
-printf '%s\n' 'f561e95b7599485f32c2d07f1a5288a4c836ca4b9a816938991ba7e08b24a70e  .cache/install-fleetdiff.sh' | shasum -a 256 -c -
-sh .cache/install-fleetdiff.sh v0.5.0 .cache/fleetdiff-recipe
+printf '%s\n' '60a981c2b729d6f42e2c85ffb7b47cd3fc25fc930a12940038ff21d0047a77c6  .cache/install-fleetdiff.sh' | shasum -a 256 -c -
+sh .cache/install-fleetdiff.sh v0.15.0 .cache/fleetdiff-recipe
 python3 -B examples/integrations/agentgateway/check.py \
   --fleetdiff .cache/fleetdiff-recipe/fleetdiff \
   --output .cache/agentgateway-recipe
@@ -80,11 +92,38 @@ agentgateway -> collector -> existing trace backend
 not from a caller's user header. JWT authentication is strict; the test rejects
 missing and tampered credentials and attempts to spoof the user header. Replace
 the synthetic issuer, audience and JWKS with your own authentication settings.
-The access-log configuration removes the raw `jwt.sub` field.
+On native agentgateway 1.8.1, the access log also includes raw
+`agentgateway.user`, `agentgateway.group` and `agentgateway.session`. Removing
+only `jwt.sub` leaves those identities visible at info level. The recipe removes
+all four names from stdout; keep those removals when changing log verbosity.
 
-These mappings are checked against both the
+Removal also affects database-backed request-log identity columns. The separate
+`accessLog.database.add` map restores the verified JWT subject only to the private
+database. `config.standardAttributes.session` sets the application's explicit
+session-header source, and the database mapping uses resolved
+`request.agent.session` so native agent-header fallbacks are preserved. Directly
+mapping the database field to just `agent-session-id` would erase those fallbacks.
+YAML anchors keep the JWT source and explicit session-header expression shared
+with the existing custom tracing mappings; tracing still exports `user.id` and
+`session.id` to the collector. A shared `jwt.groups[0]` expression supplies
+`config.standardAttributes.group` and the database-only `agentgateway.group`.
+It selects the first verified JWT group, never a caller-supplied group header.
+When `groups` is absent or empty, native expression evaluation supplies no group
+value and the database column remains NULL; no group is invented. The issuer's
+group claim must be appropriately scoped for your deployment. Group identity
+remains removed from stdout and is not added to the collector's tracing mappings.
+
+The database-only map does not enable database storage. If storage is enabled,
+its identities remain private; `llm: metadata` avoids requesting prompt/completion
+payload storage. Database rows and the raw trace backend are not sanitized
+outputs. The full recipe still scans gateway stdout separately. Native syntax
+validation and unit projections do not replace that runtime privacy gate.
+
+The historical mappings were checked against both the
 [v1.6.0 tracing implementation](https://github.com/agentgateway/agentgateway/blob/v1.6.0/crates/agentgateway/src/telemetry/trc.rs)
-and captured spans:
+and captured spans. The refreshed configuration retains them using the
+[v1.8.1 tracing fields](https://github.com/agentgateway/agentgateway/blob/v1.8.1/crates/agentgateway/src/telemetry/trc.rs);
+the runtime test must verify them again:
 
 | Request source | Span attribute | Ranking |
 | --- | --- | --- |
@@ -105,6 +144,13 @@ topk_keys:
   - {field: workflow_key, weight: tokens}
 ```
 
+It also explicitly maps native 1.8.1 `gen_ai.usage.reasoning_tokens` before the
+standard `gen_ai.usage.reasoning.output_tokens` alias. The Helm recipe carries
+the same `connector.weights.reasoning_output_tokens_from` override. Core defaults
+are unchanged: the first valid alias wins, a differing later alias is flagged
+as conflicting, and absent reasoning stays unreported. Reasoning is an output
+subset: output 3 with reasoning 1 still contributes 3 output tokens, not 4.
+
 Keep identity attributes out of `slices`. This test's **17 metric series stay the
 same as the number of active identities rises from one to ten**; series depend on
 the slice configuration, not the ranked identities. See the
@@ -115,7 +161,7 @@ Point `otlp/existing` at your own destination and follow the
 export queues. Use a persistent secret from your secret manager, and archive
 summary files before their retention expires, as described in
 [summary exchange](../../../docs/SUMMARY_EXCHANGE.md) and
-[fleetdiff scan](https://github.com/llm-measurement/fleetdiff/blob/v0.5.0/docs/SCAN.md).
+[fleetdiff scan](https://github.com/llm-measurement/fleetdiff/blob/v0.15.0/docs/SCAN.md).
 
 ## Workflow Rankings In Loki
 
@@ -143,16 +189,21 @@ query, and checks that the only stored label is the fixed service name.
 ## Helm Mapping
 
 [chart-values.yaml](chart-values.yaml) applies the same field mappings and shadow
-destination to **chart 0.3.4**, using the collector v0.3.2 image digest.
+destination to **chart 0.9.0**, using the collector v0.9.0 image digest.
 Chart and collector versions advance independently:
 
 ```sh
-helm template rankings oci://ghcr.io/llm-measurement/charts/otelcol-genai-sketches \
-  --version 0.3.4 -f examples/integrations/agentgateway/chart-values.yaml
+helm template rankings \
+  oci://ghcr.io/llm-measurement/charts/otelcol-genai-sketches@sha256:6984159fe1036f5961e28ae2761b5467ee7648378df5feb492175e704b20992b \
+  -f examples/integrations/agentgateway/chart-values.yaml
 ```
 
 Set up the hashing secret and receiver security using the
 [deployment guide](../../../docs/DEPLOYMENT.md) before deploying.
+The example egress rule allows TCP 4317 only to pods labelled
+`app.kubernetes.io/name=existing-collector` in namespace `observability`.
+Replace the endpoint and both selectors together to match your approved backend;
+do not disable the chart's network policy to make forwarding work.
 For summary files and local investigation, add the storage and readback settings
 from [Summary Export With Helm](../../../docs/SUMMARY_EXPORT_HELM.md).
 
@@ -173,16 +224,17 @@ contains the synthetic identities. Do not share it as a sanitized report.**
 
 ## Limits
 
-The unreleased [served-identity profile](../../../docs/MODEL_USAGE_SUMMARIES.md#verified-request-scope)
+The [served-identity profile](../../../docs/MODEL_USAGE_SUMMARIES.md#verified-request-scope)
 has also been checked on agentgateway 1.6.0 streaming Chat and recovery, using the
 same response-model contract as nonstreaming Chat. That section states the
-separate identity and usage-coverage limits.
+separate identity and usage-coverage limits. Those captures do not qualify
+agentgateway 1.8.1 or rename the versioned 1.6.0 profile.
 
 This is a synthetic functional test, not a load or billing study. Hashes are
 pseudonymous; the existing trace backend keeps its own data policy. Workflow values
 use the existing `user:v1` hash domain with a `workflow:` prefix in their own field,
 not a newly registered domain. Session and workflow headers describe activity;
-they are not authorization decisions. **fleetdiff v0.5.0 does not read custom keys
+they are not authorization decisions. **fleetdiff v0.15.0 does not read custom keys
 yet; `workflow_key` is shown in snapshot logs only.** A separate Kubernetes test
 checks these field mappings with synthetic OTLP input, summary storage, and
 readback; it does not deploy the gateway runtime in Kubernetes. The Loki test verifies

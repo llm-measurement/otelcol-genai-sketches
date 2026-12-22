@@ -116,6 +116,97 @@ names individually, with no prefix matching; missing, unmapped, ambiguous or
 conflicting served identity stays in unpriced reserved buckets, never inheriting
 an alias's price.
 
+### Agentgateway 1.8.1 Native Protocol Profiles
+
+The source build adds four opt-in profiles, leaving all older profiles and the
+default request-model contract unchanged. They require a Collector build and
+chart schema that include these names; the released 0.9.0 image does not.
+
+| Identity | Required span `url.path` | Modes |
+| --- | --- | --- |
+| `agentgateway-1.8.1-chat-v1` | `/v1/chat/completions` | Nonstreaming and streaming Chat |
+| `agentgateway-1.8.1-responses-v1` | `/v1/responses` | Nonstreaming and streaming Responses |
+| `agentgateway-1.8.1-messages-v1` | `/v1/messages` | Nonstreaming and streaming Messages |
+| `agentgateway-1.8.1-v1` | Disjoint union of the three exact paths above | All three protocols in both modes on one producer |
+
+Use the combined `agentgateway-1.8.1-v1` for a producer serving mixed APIs.
+It dispatches solely on the unique, typed, span-local `url.path` and then applies
+the matching standalone rule unchanged. Unknown paths stay `__unmapped__`.
+Standalone profiles remain useful for deliberately protocol-scoped producers;
+they do not silently absorb another API.
+
+The native 1.8.1 server spans use `gen_ai.operation.name=chat` for all three
+protocols. Operation alone cannot distinguish them: the exact span-local
+`url.path` is also required. A profile rejects both other protocols. There is no
+path normalization, span-name fallback, `http.route` fallback or resource fallback.
+Operation, path and response-model attributes must each be unique, valid UTF-8
+strings within the existing length bound. Bad, duplicate or missing native
+operation/path markers produce `__unmapped__`.
+
+The names deliberately do not include `chat-stream`: the
+[native fixtures](../examples/integrations/agentgateway/captures/1.8.1/README.md)
+contain no stream marker, and each profile covers both native modes. An unrelated
+stream flag does not select another contract. Do not infer stream completion or
+usage coverage from the profile name or the presence of a response model.
+
+For these profiles, `models` maps only exact span `gen_ai.response.model` values
+to approved public IDs. Omit `response_models` (Helm: `responseModels`), even an
+empty map. Request models, `agw.ai.original_model`, routes and provider prefixes
+never confirm a missing response model. Empty/absent response identity stays
+`__missing__`; malformed, duplicate or unknown response names stay `__unmapped__`;
+an oversized response name stays `__too_long__`. Names are neither trimmed nor
+prefix-matched. Valid identity does not supply missing usage, and recovery never
+relabels an earlier missing-identity attempt. Each standalone profile and the
+combined union has its own contract,
+binding the exact map and existing request-slice admission policy.
+
+```yaml
+model_usage:
+  slice: model
+  identity: agentgateway-1.8.1-responses-v1
+  models:
+    provider-snapshot-returned-on-the-span: approved-public-model
+```
+
+Keep the configured `model` slice on the request model, as above for other served
+profiles; it remains an admission guard, not confirmation of served identity.
+The native synthetic fixtures separately exercise response names different from
+request names and both stream modes. No production provider or billing claim is
+made by those fixtures.
+
+Accounting remains unchanged. Native cache-bearing Messages uses inclusive input
+18 with cache read 5 and creation 2; the existing creation alias counts creation
+as a subset without adding it to input again. OpenAI input is already inclusive
+of its cache read. Missing cache-write fields leave model-usage splits incomplete.
+Native OpenAI `gen_ai.usage.reasoning_tokens` is not a default reasoning-output
+alias. For the 1.8.1 profiles, set this explicit connector-level override; an
+identity profile does not change weights implicitly:
+
+```yaml
+weights:
+  reasoning_output_tokens_from: [gen_ai.usage.reasoning_tokens, gen_ai.usage.reasoning.output_tokens]
+```
+
+The equivalent Helm override is supported by the existing chart:
+
+```yaml
+connector:
+  weights:
+    reasoning_output_tokens_from: [gen_ai.usage.reasoning_tokens, gen_ai.usage.reasoning.output_tokens]
+```
+
+[Collector](../examples/integrations/agentgateway/collector.yaml) and
+[Helm recipe](../examples/integrations/agentgateway/chart-values.yaml) set it
+explicitly. The existing core rules choose the first valid alias, flag a
+different later value as a conflict, and retain invalid-alias observations even
+when another alias supplies a value. Missing reasoning stays unreported; it is
+not a confirmed zero. Reasoning 1 is part of output 3, never an extra output
+token: the summary records the reasoning subset separately while the model-usage
+output cohort remains 3. This override changes no defaults or cache aliases.
+Like other explicit weight-source changes, it changes the accounting fingerprint;
+approve the resulting model-usage contract and keep comparisons on matching
+configurations.
+
 ### LiteLLM Telemetry And Auto Routing
 
 The LiteLLM profiles require the pinned gateway's stock `otel` callback in

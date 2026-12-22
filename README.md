@@ -29,7 +29,7 @@ Choose the path matching your source; keep your existing trace backend.
 - **[Agent Router](examples/integrations/envoy-ai-gateway/README.md#mapping-your-traffic):** GenAI spans and trusted identity headers; captured on Envoy AI Gateway 1.1.0.
 - **[Copilot CLI](examples/integrations/coding-agents/README.md#source-settings-and-mappings):** OpenTelemetry model spans with token usage and `gen_ai.conversation.id` for sessions.
 - **[Copilot Chat](examples/integrations/coding-agents/README.md#source-settings-and-mappings):** OpenTelemetry model spans with token usage and `copilot_chat.session_id`, or resource `session.id`.
-- **[OpenInference / OpenLLMetry](examples/integrations/genai-normalizer/README.md#put-it-in-your-pipeline):** vendor-shaped model spans, normalized on the sketch branch by a separate contrib collector before reaching v0.3.2.
+- **[OpenInference / OpenLLMetry](examples/integrations/genai-normalizer/README.md#put-it-in-your-pipeline):** vendor-shaped model spans, normalized on the sketch branch by a separate contrib collector before reaching the pinned sketch collector.
 
 The guides start with your own data: [check a trace capture](https://llm-measurement.github.io/traces-usage.html),
 [review your collector configuration](https://llm-measurement.github.io/cardinality.html),

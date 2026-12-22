@@ -47,10 +47,10 @@ func (p Probe) Request() *tracecollectorpb.ExportTraceServiceRequest {
 	}
 	put("gen_ai.operation.name", "chat")
 	put("gen_ai.request.model", p.Model)
-	for _, key := range []string{"user.id", "enduser.id", "llm.user", "metadata.user_api_key_end_user_id"} {
+	for _, key := range []string{"user.id", "enduser.id", "llm.user", "metadata.user_api_key_end_user_id", "agentgateway.user", "agentgateway.group"} {
 		put(key, p.values[0])
 	}
-	for _, key := range []string{"session.id", "gen_ai.conversation.id"} {
+	for _, key := range []string{"session.id", "gen_ai.conversation.id", "agentgateway.session"} {
 		put(key, p.values[1])
 	}
 	for _, key := range []string{"gen_ai.request.prompt", "gen_ai.input.messages"} {

@@ -28,8 +28,8 @@ services:
       - evidence:/tmp
   sketches:
     <<: *runtime
-    # otelcol-genai-sketches v0.3.2, multi-platform digest.
-    image: ghcr.io/llm-measurement/otelcol-genai-sketches@sha256:f30001c845e4da7c14f97357eb0dcfa615e267cf84cbc18794808ac7c98ad933
+    # otelcol-genai-sketches v0.9.0, multi-platform digest.
+    image: ghcr.io/llm-measurement/otelcol-genai-sketches@sha256:fa91eaa7f4726254d33fa6256dbae2d548474c4065c2283cd603140c1c608895
     command: ['--config=/etc/recipe.yaml']
     environment:
       GENAI_SKETCH_SECRET: '${GENAI_SKETCH_SECRET:?set a hash secret}'

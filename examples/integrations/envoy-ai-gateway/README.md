@@ -2,20 +2,24 @@
 
 On **Envoy AI Gateway v1.1.0**, one user grows from **1,200 to 10,920 tokens** and
 one session reaches **91% of model attempts**, while total tokens stay unchanged.
-Released collector v0.3.2 exports the summary files; fleetdiff v0.5.0 identifies
+Released collector v0.9.0 exports the summary files; fleetdiff v0.15.0 identifies
 both changes from them.
 The quiet control raises no flags.
 
 The project is now [Agent Router](https://github.com/theagentrouter/agent-router/releases/tag/v1.2.0),
 renamed from Envoy AI Gateway in v1.2.0. This recipe keeps the captured v1.1.0
 image digest, configuration, and `envoy-ai-gateway-1.1.0-chat-v1` profile identity.
+It inherits Collector v0.9.0 from the shared Compose file. The December 22, 2026
+release-pin checks are documented in the [shared recipe](../agentgateway/README.md#run-it).
+Historical results below are acceptance expectations, not container qualification
+of the refreshed Collector/fleetdiff stack. Rerun the full Envoy recipe separately.
 
 This uses the gateway's **standalone `aigw run`** image. No Kubernetes cluster or
 provider account is needed.
 
 ## Run It
 
-Install fleetdiff v0.5.0 with the verified installer in the
+Install fleetdiff v0.15.0 with the verified installer in the
 [agentgateway recipe](../agentgateway/README.md#run-it), then run from the repository root:
 
 ```sh

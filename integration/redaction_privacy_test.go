@@ -14,9 +14,11 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"reflect"
 	"regexp"
+	"runtime"
 	"slices"
 	"strings"
 	"sync"
@@ -73,7 +75,11 @@ func TestRedactionPrivacyProofRun(t *testing.T) {
 			"traces/otlp_grpc/existing": {URL: readback.URL + "/traces"},
 		},
 	}
-	ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
+	wait := 20 * time.Second
+	if os.Getenv("GENAI_TEST_IMAGE") != "" {
+		wait = 90 * time.Second
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), wait)
 	defer cancel()
 	report, err := privacyproof.Run(ctx, plan, 15*time.Second)
 	if err != nil || !report.Passed {
@@ -103,6 +109,28 @@ func TestRedactionPrivacyProofRun(t *testing.T) {
 		}
 	}
 	t.Log("complete privacyproof.Run WITH recipe: PASS on four fresh real-binary surfaces")
+	if os.Getenv("GENAI_TEST_IMAGE") != "" {
+		runImagePrivacyCommand(t, ctx, plan)
+	}
+}
+
+func runImagePrivacyCommand(t *testing.T, ctx context.Context, plan privacyproof.Plan) {
+	t.Helper()
+	planPath := filepath.Join(t.TempDir(), "privacy-plan.json")
+	data, err := json.Marshal(plan)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(planPath, data, 0600); err != nil {
+		t.Fatal(err)
+	}
+	command := exec.CommandContext(ctx, "make", "privacy-proof", "PRIVACY_ARGS=--plan='"+planPath+"' --wait=15s")
+	command.Dir = repoRoot(t)
+	if output, err := command.CombinedOutput(); err != nil {
+		t.Fatalf("make privacy-proof against production image: %v\n%s", err, output)
+	} else {
+		t.Logf("make privacy-proof against production image:\n%s", output)
+	}
 }
 
 func TestRedactionPrivacyFanout(t *testing.T) {
@@ -286,7 +314,10 @@ type redactionFixture struct {
 func startRedactionPipeline(t *testing.T, redact bool) redactionFixture {
 	t.Helper()
 	binary := filepath.Join(repoRoot(t), "dist", "otelcol-genai-sketches")
-	requireExecutable(t, binary)
+	image := os.Getenv("GENAI_TEST_IMAGE")
+	if image == "" {
+		requireExecutable(t, binary)
+	}
 	listener, err := net.Listen("tcp", "127.0.0.1:0")
 	if err != nil {
 		t.Fatal(err)
@@ -348,10 +379,41 @@ func startRedactionPipeline(t *testing.T, redact bool) redactionFixture {
 	}
 	ctx, cancel := context.WithCancel(context.Background())
 	t.Cleanup(cancel)
-	_, output := startCollector(t, ctx, binary, path)
+	var output *collectorOutput
+	if image == "" {
+		_, output = startCollector(t, ctx, binary, path)
+	} else {
+		output = startRedactionContainer(t, ctx, image, path, dir, otlp)
+	}
 	waitForOutputEventually(t, output, regexp.MustCompile(`started genaisketch connector`))
 	return redactionFixture{configPath: path, summaryDir: dir, otlp: otlp, prom: prom,
 		output: output, received: sink.received, allowedKeys: allowed}
+}
+
+func startRedactionContainer(t *testing.T, ctx context.Context, image, config, dir string, port int) *collectorOutput {
+	t.Helper()
+	if runtime.GOOS != "linux" {
+		t.Fatal("production-image redaction proof requires Linux host networking; use the Linux CI job")
+	}
+	name := fmt.Sprintf("genai-redaction-%d-%d", os.Getpid(), port)
+	args := []string{"run", "--rm", "--pull=never", "--name", name,
+		"--network=host", "--read-only", "--cap-drop=ALL", "--security-opt=no-new-privileges:true",
+		"--user", fmt.Sprintf("%d:%d", os.Getuid(), os.Getgid()), "--env", "GENAI_SKETCH_SECRET",
+		"--mount", fmt.Sprintf("type=bind,src=%s,dst=%s,readonly", config, config),
+		"--mount", fmt.Sprintf("type=bind,src=%s,dst=%s", dir, dir)}
+	if platform := os.Getenv("GENAI_TEST_PLATFORM"); platform != "" {
+		args = append(args, "--platform", platform)
+	}
+	args = append(args, image, "--config", config)
+	_, logs := startCollectorCommand(t, exec.CommandContext(ctx, "docker", args...))
+	t.Cleanup(func() {
+		cleanup, cancel := context.WithTimeout(context.Background(), 15*time.Second)
+		defer cancel()
+		if output, err := exec.CommandContext(cleanup, "docker", "rm", "--force", name).CombinedOutput(); err != nil {
+			t.Logf("container cleanup: %s (%v)", output, err)
+		}
+	})
+	return logs
 }
 
 func runRedactionPipeline(t *testing.T, request *tracecollectorpb.ExportTraceServiceRequest, redact bool) redactionResult {

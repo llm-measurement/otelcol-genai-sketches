@@ -474,6 +474,24 @@ jobs:
           format: table
           exit-code: "1"
 
+      - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
+        with:
+          go-version: "1.26.12"
+          cache: false
+
+      - name: Prove privacy on the exact release image
+        env:
+          GENAI_TEST_IMAGE: ${{ env.IMAGE_NAME }}@${{ needs.image.outputs.digest }}
+        run: |
+          docker pull "$GENAI_TEST_IMAGE"
+          docker run --rm --read-only --network=none "$GENAI_TEST_IMAGE" components | grep -F redaction
+          go test -tags integration ./integration \
+            -run '^TestRedaction(PrivacyProofRun|PrivacyFanout|AttributeCoverage|KnownLimits)$' \
+            -count=1 -timeout=5m -v
+          go test -tags integration ./integration \
+            -run '^TestAgentGateway181ModelUsageProfilesRealOTLP$' \
+            -count=1 -timeout=8m -v
+
       - name: Set up Helm
         uses: Azure/setup-helm@9bc31f4ebc9c6b171d7bfbaa5d006ae7abdb4310 # v5.0.1
         with:

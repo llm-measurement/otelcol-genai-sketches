@@ -184,9 +184,13 @@ history above. It checks private storage and PVC remounts, finds the planted
 metrics, logs, summaries, decoded sketches, reports, and Loki for planted identities,
 code, and file paths. Metric cardinality stays at 17 series with one fixed Loki label.
 
+The current test targets Collector v0.9.0 and fleetdiff v0.15.0. The pin refresh
+does not repeat the historical Kubernetes validation; rerun it to qualify the
+new combination. It is not a gateway-runtime deployment test.
+
 ```sh
 python3 -B deploy/kubernetes/summary-export/check.py \
-  --kind kind --helm helm --fleetdiff /path/to/v0.5/fleetdiff \
+  --kind kind --helm helm --fleetdiff /path/to/v0.15/fleetdiff \
   --output .cache/summary-export-NEW
 ```
 

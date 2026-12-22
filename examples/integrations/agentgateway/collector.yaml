@@ -12,6 +12,8 @@ connectors:
     max_slices: 10
     topk: 10
     hashing: {algo: hmac_sha256_64, secret_env: GENAI_SKETCH_SECRET}
+    weights:
+      reasoning_output_tokens_from: [gen_ai.usage.reasoning_tokens, gen_ai.usage.reasoning.output_tokens]
     fields:
       user_key:
         from_attributes: [user.id]

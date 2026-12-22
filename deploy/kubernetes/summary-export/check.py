@@ -22,7 +22,7 @@ import loki_check  # noqa: E402
 
 NODE = "kindest/node:v1.35.8@sha256:07b2536e30b803ed61d1677a79df6115f798ce64c80f9e22f6ed45afd09323c0"
 UTILITY = "docker.io/library/busybox:1.37.0-musl@sha256:5cec3fc171c87218698e85a52af7087de727372aae264a787b8112901a5b0092"
-IMAGE = "ghcr.io/llm-measurement/otelcol-genai-sketches@sha256:f30001c845e4da7c14f97357eb0dcfa615e267cf84cbc18794808ac7c98ad933"
+IMAGE = "ghcr.io/llm-measurement/otelcol-genai-sketches@sha256:fa91eaa7f4726254d33fa6256dbae2d548474c4065c2283cd603140c1c608895"
 CODE = "def SENTINEL_CODE(): return 'private source'"
 FILE = "/synthetic/SENTINEL_PATH/private_source.py"
 SECURITY = {"runAsNonRoot": True, "runAsUser": 65532, "runAsGroup": 65532,
@@ -120,7 +120,7 @@ def run(args):
         recipe.check(result.returncode != 0 and b"Read-only file system" in result.stderr, "reader export mount is writable")
 
     try:
-        recipe.check(command([args.fleetdiff, "--version"]).startswith(b"fleetdiff v0.5.0 "), "use released fleetdiff v0.5.0")
+        recipe.check(command([args.fleetdiff, "--version"]).startswith(b"fleetdiff v0.15.0 "), "use released fleetdiff v0.15.0")
         command([args.kind, "create", "cluster", "--name", cluster, "--image", NODE, "--kubeconfig", kubeconfig, "--wait", "180s"], timeout=360)
         apply({"apiVersion": "v1", "kind": "Namespace", "metadata": {"name": "summary-test", "labels": {"pod-security.kubernetes.io/enforce": "restricted"}}})
         apply({"apiVersion": "v1", "kind": "Secret", "metadata": {"name": "genai-sketch-secret"}, "stringData": {"secret": secret}})
@@ -156,7 +156,7 @@ def run(args):
         k("delete", "deployment/trial", "--wait=true")
         print("PASS: emptyDir export, non-root write access and read-only reader", flush=True)
         pod = collector("persistent", pvc=True)
-        recipe.check(b"version 0.3.2" in k("exec", pod, "-c", "collector", "--", "/otelcol-genai-sketches", "--version"), "wrong collector release")
+        recipe.check(b"version 0.9.0" in k("exec", pod, "-c", "collector", "--", "/otelcol-genai-sketches", "--version"), "wrong collector release")
         ports = forward(pod, [4318, 8889])
         starts = []
         first = (int(time.time()) // 20 + 1) * 20

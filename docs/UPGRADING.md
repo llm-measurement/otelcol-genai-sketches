@@ -58,6 +58,22 @@ known window boundary, record the event, and allow old windows to expire.
 
 ## Compatibility
 
+### Agentgateway Identity Labels In v0.10.0
+
+Collector v0.10.0 refuses configurations that put `agentgateway.user`,
+`agentgateway.group` or `agentgateway.session` in slice labels, including resource
+fallback sources, even when hashed-field mappings point elsewhere. Native
+agentgateway 1.8.1 emits these as raw identifiers; bounded values are not a reason
+to publish them as metric labels.
+
+Remove these keys from `slices` before upgrading. Use explicit hashed field
+mappings and `topk_keys` for identity rankings, and non-sensitive model or route
+dimensions for metric slices. This adds no default identity mappings and changes
+neither default accounting nor healthy default output bytes. Review the separate
+[gateway access-log policy](../examples/integrations/agentgateway/README.md#use-it-with-your-gateway)
+to keep raw identities out of gateway stdout while retaining deliberate private
+database mappings.
+
 ### Additional Identity Labels In v0.9.0
 
 Collector v0.9.0 also rejects `llm.user`, `metadata.user_api_key_end_user_id`,

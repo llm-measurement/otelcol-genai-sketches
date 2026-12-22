@@ -19,8 +19,10 @@ The runner refuses before reading the provider credential, checking binaries,
 creating evidence directories or starting Docker. There is no CLI or environment
 override for this hold. The [free checks](#free-checks) remain available.
 
-The LiteLLM image and callback pins are updated together. Other component pins
-and historical validation records retain their original versions. Resuming paid
+The LiteLLM image and callback pins are updated together. The Collector target
+is now v0.9.0 at its official release digest; this pin refresh does not qualify
+the container stack or lift the paid hold. Other component pins and historical
+validation records retain their original versions. Resuming paid
 execution requires full-stack accounting validation, not just an image update.
 
 ## Historical Run Instructions

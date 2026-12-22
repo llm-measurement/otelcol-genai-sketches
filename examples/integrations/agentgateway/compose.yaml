@@ -24,7 +24,8 @@ services:
       - ${RECIPE_OUTPUT}:/evidence
   gateway:
     <<: *runtime
-    image: ghcr.io/agentgateway/agentgateway@sha256:9d3e6044ddcdc0878b1787f77bd401252b95e22684203fb5e874c4c42d2ed90c
+    # agentgateway v1.8.1, published by its release workflow.
+    image: ghcr.io/agentgateway/agentgateway@sha256:d6298255637ec9712b02287d7eb097dc419dd2093b0946567714b51838b9b695
     command: [-f, /recipe/gateway.yaml]
     environment:
       OTEL_BSP_SCHEDULE_DELAY: '100'
@@ -33,7 +34,8 @@ services:
       - ${RECIPE_OUTPUT}:/evidence:ro
   collector:
     <<: *runtime
-    image: ghcr.io/llm-measurement/otelcol-genai-sketches@sha256:f30001c845e4da7c14f97357eb0dcfa615e267cf84cbc18794808ac7c98ad933
+    # Collector v0.9.0 multi-architecture image index.
+    image: ghcr.io/llm-measurement/otelcol-genai-sketches@sha256:fa91eaa7f4726254d33fa6256dbae2d548474c4065c2283cd603140c1c608895
     command: [--config=/recipe/collector.yaml]
     environment:
       GENAI_SKETCH_SECRET: ${GENAI_SKETCH_SECRET}

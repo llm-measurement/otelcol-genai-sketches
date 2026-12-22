@@ -15,19 +15,24 @@ import (
 )
 
 const (
-	modelIdentityLiteLLM           = "litellm-1.104.0-chat-v1"
-	modelIdentityLiteLLMStream     = "litellm-1.104.0-chat-stream-v1"
-	modelIdentityLiteLLMResponses  = "litellm-1.104.0-responses-v1"
-	modelIdentityLiteLLMMessages   = "litellm-1.104.0-messages-v1"
-	modelIdentityLiteLLMCombined   = "litellm-1.104.0-v1"
-	modelIdentityLiteLLMCombinedV2 = "litellm-1.104.0-v2"
-	modelIdentityAgentGateway      = "agentgateway-1.6.0-chat-v1"
-	modelIdentityEnvoy             = "envoy-ai-gateway-1.1.0-chat-v1"
+	modelIdentityLiteLLM                  = "litellm-1.104.0-chat-v1"
+	modelIdentityLiteLLMStream            = "litellm-1.104.0-chat-stream-v1"
+	modelIdentityLiteLLMResponses         = "litellm-1.104.0-responses-v1"
+	modelIdentityLiteLLMMessages          = "litellm-1.104.0-messages-v1"
+	modelIdentityLiteLLMCombined          = "litellm-1.104.0-v1"
+	modelIdentityLiteLLMCombinedV2        = "litellm-1.104.0-v2"
+	modelIdentityAgentGateway             = "agentgateway-1.6.0-chat-v1"
+	modelIdentityAgentGateway181Chat      = "agentgateway-1.8.1-chat-v1"
+	modelIdentityAgentGateway181Responses = "agentgateway-1.8.1-responses-v1"
+	modelIdentityAgentGateway181Messages  = "agentgateway-1.8.1-messages-v1"
+	modelIdentityAgentGateway181Combined  = "agentgateway-1.8.1-v1"
+	modelIdentityEnvoy                    = "envoy-ai-gateway-1.1.0-chat-v1"
 )
 
 func validateServedModelUsage(m *ModelUsageConfig) error {
 	switch m.Identity {
-	case "", modelIdentityAgentGateway, modelIdentityEnvoy:
+	case "", modelIdentityAgentGateway, modelIdentityEnvoy,
+		modelIdentityAgentGateway181Chat, modelIdentityAgentGateway181Responses, modelIdentityAgentGateway181Messages, modelIdentityAgentGateway181Combined:
 		if m.ResponseModels != nil {
 			return errors.New("summary_export.model_usage.response_models requires the LiteLLM identity profile")
 		}
@@ -65,6 +70,14 @@ func servedModelUsageContract(accountingID string, m *ModelUsageConfig, routing 
 	}
 	sourceRule := "chat-span-strict-exact-v1"
 	switch m.Identity {
+	case modelIdentityAgentGateway181Chat:
+		sourceRule = "chat-url-path-span-response-exact-both-modes-v1"
+	case modelIdentityAgentGateway181Responses:
+		sourceRule = "responses-url-path-span-response-exact-both-modes-v1"
+	case modelIdentityAgentGateway181Messages:
+		sourceRule = "messages-url-path-span-response-exact-both-modes-v1"
+	case modelIdentityAgentGateway181Combined:
+		sourceRule = "native-url-path-disjoint-union-v1(chat-url-path-span-response-exact-both-modes-v1,responses-url-path-span-response-exact-both-modes-v1,messages-url-path-span-response-exact-both-modes-v1)"
 	case modelIdentityLiteLLMStream:
 		sourceRule = "chat-stream-selected-exact-v1"
 	case modelIdentityLiteLLMResponses:
@@ -122,7 +135,43 @@ func servedIdentityValue(attrs pcommon.Map, key string) (string, string) {
 	}
 }
 
+func (m *compiledModelUsage) agentGateway181ServedModelID(attrs pcommon.Map) string {
+	operation, operationQuality := servedIdentityValue(attrs, "gen_ai.operation.name")
+	route, routeQuality := servedIdentityValue(attrs, "url.path")
+	if operationQuality != "" || operation != "chat" || routeQuality != "" {
+		return "__unmapped__"
+	}
+	var profile string
+	switch route {
+	case "/v1/chat/completions":
+		profile = modelIdentityAgentGateway181Chat
+	case "/v1/responses":
+		profile = modelIdentityAgentGateway181Responses
+	case "/v1/messages":
+		profile = modelIdentityAgentGateway181Messages
+	default:
+		return "__unmapped__"
+	}
+	if m.identity != profile && m.identity != modelIdentityAgentGateway181Combined {
+		return "__unmapped__"
+	}
+	// Native 1.8.1 uses the same markers for both stream modes. Only the
+	// span's response model confirms identity; dispatch and request names do not.
+	observed, quality := servedIdentityValue(attrs, "gen_ai.response.model")
+	if quality != "" {
+		return quality
+	}
+	if id, ok := m.models[observed]; ok {
+		return id
+	}
+	return "__unmapped__"
+}
+
 func (m *compiledModelUsage) servedModelID(attrs pcommon.Map) string {
+	switch m.identity {
+	case modelIdentityAgentGateway181Chat, modelIdentityAgentGateway181Responses, modelIdentityAgentGateway181Messages, modelIdentityAgentGateway181Combined:
+		return m.agentGateway181ServedModelID(attrs)
+	}
 	if m.identity == modelIdentityLiteLLMCombined || m.identity == modelIdentityLiteLLMCombinedV2 {
 		callType, callQuality := servedIdentityValue(attrs, "llm.request.type")
 		route, routeQuality := servedIdentityValue(attrs, "http.route")

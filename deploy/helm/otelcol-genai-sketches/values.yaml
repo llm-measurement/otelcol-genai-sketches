@@ -6,8 +6,8 @@ image:
   repository: ghcr.io/llm-measurement/otelcol-genai-sketches
   pullPolicy: IfNotPresent
   tag: ""
-  # Pin the published collector v0.9.0 multi-architecture image index.
-  digest: "sha256:fa91eaa7f4726254d33fa6256dbae2d548474c4065c2283cd603140c1c608895"
+  # The intermediate chart is unpinned; stable 0.10.0 pins the verified image.
+  digest: ""
 
 imagePullSecrets: []
 nameOverride: ""

@@ -5,7 +5,7 @@ the windows with fleetdiff, then query device rankings in snapshot logs. Your
 existing trace backend still receives the original spans.
 
 The synthetic example runs Copilot CLI and Copilot Chat mappings through released
-collector **v0.3.2**, then fleetdiff **v0.5.0**. No agent account or provider key is
+collector **v0.9.0**, then fleetdiff **v0.15.0**. No agent account or provider key is
 needed. The images are pinned by digest; nothing is built from local product code.
 
 `investigate`:
@@ -25,26 +25,32 @@ Reported tokens: 12000 -> 12000; model attempts: 100 -> 100.
 
 ## Run It
 
-Verify the pinned collector v0.3.2 image's signature and provenance using
-[Deployment](../../../docs/DEPLOYMENT.md#verify-an-image) before running the recipe.
+Verify the pinned collector v0.9.0 image's signature and provenance using
+[Deployment](../../../docs/DEPLOYMENT.md#verify-an-image), selecting `RELEASE=v0.9.0`
+and this recipe's digest rather than the guide's example version.
+The December 22, 2026 pin refresh checked official release metadata and manifest
+bytes, as recorded in the [shared recipe](../agentgateway/README.md#run-it).
+Report excerpts and timings are historical acceptance expectations. Pin checks,
+unit tests and native runs do not qualify container runtime; rerun this full recipe
+to qualify the refreshed stack, including the source-shaped Codex negative control.
 
 Requirements: Docker Compose, Python 3.10+, `curl`, `shasum`, and the
 [GitHub CLI](https://cli.github.com/). From this repository's root, install
-fleetdiff v0.5.0 with checksum and attestation verification, then run the example:
+fleetdiff v0.15.0 with checksum and attestation verification, then run the example:
 
 ```sh
 mkdir -p .cache
 curl --fail --location --proto '=https' --tlsv1.2 \
-  https://raw.githubusercontent.com/llm-measurement/fleetdiff/v0.5.0/scripts/install.sh \
+  https://raw.githubusercontent.com/llm-measurement/fleetdiff/v0.15.0/scripts/install.sh \
   -o .cache/install-fleetdiff.sh
-printf '%s\n' 'f561e95b7599485f32c2d07f1a5288a4c836ca4b9a816938991ba7e08b24a70e  .cache/install-fleetdiff.sh' | shasum -a 256 -c -
-sh .cache/install-fleetdiff.sh v0.5.0 .cache/fleetdiff-recipe
+printf '%s\n' '60a981c2b729d6f42e2c85ffb7b47cd3fc25fc930a12940038ff21d0047a77c6  .cache/install-fleetdiff.sh' | shasum -a 256 -c -
+sh .cache/install-fleetdiff.sh v0.15.0 .cache/fleetdiff-recipe
 python3 -B examples/integrations/coding-agents/run.py \
   --fleetdiff .cache/fleetdiff-recipe/fleetdiff \
   --output .cache/coding-agent-recipe
 ```
 
-Measured run time: **3 minutes 11 seconds** on an M4 Mac with images already
+Historical run time: **3 minutes 11 seconds** on an M4 Mac with images already
 downloaded. It runs eight 20-second windows per source, checks a quiet control,
 and removes its containers. Reports and summary
 archives remain under `.cache/coding-agent-recipe/cli/` and `chat/`.
@@ -114,7 +120,7 @@ The Compose example publishes no host ports and runs only on its private network
 ## Device Rankings In Loki
 
 `device_key` reads **resource** `device.id` only. It is a token-weighted custom
-field, not `user_key`. On collector v0.3.2 it uses the registered `user:v1` hashing
+field, not `user_key`. The config uses the registered `user:v1` hashing
 domain; its measurement name and extraction contract still identify it as a device.
 
 This uses Recipe A's snapshot-query pattern. The test pushes actual snapshot log
@@ -140,10 +146,10 @@ in the log body. Test results are saved as `loki-query.json` and `loki-series.js
 ## Limits
 
 - This is synthetic, source-shaped end-to-end testing, not a live coding-agent capture.
-- fleetdiff v0.5.0 reads session identity from span attributes only in `inspect`
+- fleetdiff v0.15.0 reads session identity from span attributes only in `inspect`
   (user identity already supports resource fallback); this recipe instead uses
   collector-produced summaries with `investigate` and `scan`.
-- fleetdiff v0.5.0 does not read custom device keys; use the snapshot query above.
+- fleetdiff v0.15.0 does not read custom device keys; use the snapshot query above.
 - Content capture remains off. The test deliberately injects a code snippet, file
   path and identities as privacy probes. The original shadow copy contains them;
   never publish `.cache/` captures. All derived surfaces must pass sentinel scans.

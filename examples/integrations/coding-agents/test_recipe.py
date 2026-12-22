@@ -114,7 +114,7 @@ class CleanupChecks(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             def commands(args, *_):
                 if "--version" in args:
-                    return subprocess.CompletedProcess(args, 0, "fleetdiff v0.5.0 (test)\n", "")
+                    return subprocess.CompletedProcess(args, 0, "fleetdiff v0.15.0 (test)\n", "")
                 raise RuntimeError("original recipe failure")
 
             args = SimpleNamespace(output=Path(directory) / "run", fleetdiff="fleetdiff")

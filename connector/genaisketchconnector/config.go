@@ -425,6 +425,7 @@ func isSensitiveSliceKey(key string) bool {
 	switch key {
 	case "mcp.session.id", "mcp.resource.uri", "jsonrpc.request.id",
 		"request.id", "gen_ai.response.id", "enduser.id", "user.id", "llm.user",
+		"agentgateway.user", "agentgateway.group", "agentgateway.session",
 		"metadata.user_api_key_end_user_id", "session.id", "gen_ai.conversation.id",
 		"gen_ai.realtime_session.id", "gen_ai.request.previous_response.id",
 		"gen_ai.prompt", "gen_ai.request.prompt", "gen_ai.prompt.name",
