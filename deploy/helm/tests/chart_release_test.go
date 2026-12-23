@@ -26,9 +26,9 @@ type chartMetadata struct {
 
 const (
 	expectedChartVersion = "0.10.0-rc.1"
-	expectedAppVersion   = "0.10.0"
+	expectedAppVersion   = "0.10.1"
 	expectedRuntimeRepo  = "ghcr.io/llm-measurement/otelcol-genai-sketches"
-	expectedRuntimeImage = expectedRuntimeRepo + ":0.10.0"
+	expectedRuntimeImage = expectedRuntimeRepo + ":0.10.1"
 )
 
 func validateChartImagePin(version, digest string) error {

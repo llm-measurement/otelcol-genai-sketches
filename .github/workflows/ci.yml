@@ -63,6 +63,11 @@ jobs:
         run: |
           make tidy
           git diff --exit-code
+      - name: Validate release workflow expressions
+        run: |
+          go run github.com/rhysd/actionlint/cmd/actionlint@v1.7.12 -shellcheck= -pyflakes= \
+            .github/workflows/ci.yml .github/workflows/release.yml \
+            .github/workflows/chart-release.yml .github/workflows/public-install.yml
       - run: make check
       - name: Privacy-proof static checks
         run: |

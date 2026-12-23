@@ -8,7 +8,7 @@ on:
       release_tag:
         description: Existing collector release to verify without republishing
         required: true
-        default: v0.10.0
+        default: v0.10.1
         type: string
   workflow_call:
     inputs:
@@ -27,9 +27,9 @@ jobs:
       GOWORK: "off"
       RELEASE_TAG: ${{ inputs.release_tag }}
       IMAGE_NAME: ghcr.io/llm-measurement/otelcol-genai-sketches
-      GOCACHE: ${{ runner.temp }}/outsider-go-cache
-      GOMODCACHE: ${{ runner.temp }}/outsider-go-mod
-      DOCKER_CONFIG: ${{ runner.temp }}/outsider-docker
+      GOCACHE: ${{ github.workspace }}/.cache/outsider-go-cache
+      GOMODCACHE: ${{ github.workspace }}/.cache/outsider-go-mod
+      DOCKER_CONFIG: ${{ github.workspace }}/.cache/outsider-docker
     steps:
       - name: Validate release tag
         run: '[[ "${RELEASE_TAG}" =~ ^v[0-9]+\.[0-9]+\.[0-9]+(-[A-Za-z0-9.-]+)?$ ]]'

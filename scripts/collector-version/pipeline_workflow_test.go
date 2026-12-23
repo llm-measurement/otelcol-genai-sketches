@@ -412,7 +412,7 @@ func checkOutsiderPrivacy(p pipeline) error {
 	job, ok := p.Jobs["verify"]
 	wantEnv := map[string]string{
 		"GOWORK": "off", "RELEASE_TAG": "${{ inputs.release_tag }}", "IMAGE_NAME": "ghcr.io/llm-measurement/otelcol-genai-sketches",
-		"GOCACHE": "${{ runner.temp }}/outsider-go-cache", "GOMODCACHE": "${{ runner.temp }}/outsider-go-mod", "DOCKER_CONFIG": "${{ runner.temp }}/outsider-docker",
+		"GOCACHE": "${{ github.workspace }}/.cache/outsider-go-cache", "GOMODCACHE": "${{ github.workspace }}/.cache/outsider-go-mod", "DOCKER_CONFIG": "${{ github.workspace }}/.cache/outsider-docker",
 	}
 	if !ok || job.If != "" || job.Continue || len(job.Needs) != 0 || len(p.Env) != 0 || !reflect.DeepEqual(job.Env, wantEnv) {
 		return fmt.Errorf("outsider must use its fresh, credential-free release environment")
@@ -533,6 +533,7 @@ func TestPrivacyWorkflowRejectsRegressions(t *testing.T) {
 		{name: "clone credentials", workflow: "public-install.yml", job: "verify", step: outsiderCloneStep, change: func(s *pipelineStep) { delete(s.Env, "GIT_CONFIG_GLOBAL") }},
 		{name: "clone wrong ref", workflow: "public-install.yml", job: "verify", step: outsiderCloneStep, change: func(s *pipelineStep) { s.Run = strings.ReplaceAll(s.Run, `"$RELEASE_TAG"`, "main") }},
 		{name: "outsider warm modules", workflow: "public-install.yml", job: "verify", changeJob: func(j *pipelineJob) { delete(j.Env, "GOMODCACHE") }},
+		{name: "outsider invalid job context", workflow: "public-install.yml", job: "verify", changeJob: func(j *pipelineJob) { j.Env["GOCACHE"] = "${{ runner.temp }}/outsider-go-cache" }},
 		{name: "outsider warm build cache", workflow: "public-install.yml", job: "verify", changeJob: func(j *pipelineJob) { delete(j.Env, "GOCACHE") }},
 		{name: "outsider Docker credentials", workflow: "public-install.yml", job: "verify", changeJob: func(j *pipelineJob) { delete(j.Env, "DOCKER_CONFIG") }},
 		{name: "outsider token", workflow: "public-install.yml", job: "verify", changeJob: func(j *pipelineJob) { j.Env["GH_TOKEN"] = "${{ github.token }}" }},
