@@ -78,7 +78,8 @@ is pinned to the matching contrib release.
 The Collector target uses the v0.10.1 image-index digest; verify it against the
 [release digest](https://github.com/llm-measurement/otelcol-genai-sketches/releases/download/v0.10.1/image-digest.txt)
 and follow [Deployment](../../../docs/DEPLOYMENT.md#verify-an-image) for signatures
-and provenance. Final anonymous installation validation is pending.
+and provenance. Anonymous published-image installation checks passed on both
+architectures, including redaction and privacy proof.
 The expected results above remain acceptance gates; manifest verification and
 unit tests do not qualify this refreshed container combination.
 

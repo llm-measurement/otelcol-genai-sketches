@@ -109,9 +109,10 @@ pin immutable digests, configure the hashing secret, and start the collector.
 | Collector image | `v0.10.1` | `ghcr.io/llm-measurement/otelcol-genai-sketches` |
 | Helm chart | `0.10.0` | `oci://ghcr.io/llm-measurement/charts/otelcol-genai-sketches` |
 
-The published image passed the anonymous fresh-cache install check on both
-architectures, including redaction, privacy proof and the README demo. Chart
-0.10.0 pins that image; verify each artifact with its separate release identity.
+The published image passed the anonymous fresh-cache checks on both architectures,
+including redaction and privacy proof. A separate source-built README demo also
+passed. Chart 0.10.0 pins the published image; verify each artifact with its
+separate release identity.
 
 The image supports Linux amd64 and arm64. For Kubernetes, the deployment guide
 includes the verified chart install and an existing-Secret configuration.

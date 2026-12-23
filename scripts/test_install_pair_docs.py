@@ -22,6 +22,7 @@ class InstallPairDocsTests(unittest.TestCase):
         self.assertIn("| Helm chart | `0.10.0` |", source)
         self.assertIn("| Artifact | Released version | Reference |", source)
         self.assertNotIn("not yet published", source)
+        self.assertIn("source-built README demo", source)
 
     def test_standalone_connector_pin(self):
         source = (ROOT / "connector/genaisketchconnector/README.md").read_text()

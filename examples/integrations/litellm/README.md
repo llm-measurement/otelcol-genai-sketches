@@ -165,7 +165,8 @@ First install Docker and cosign, then [verify a release image](../../../docs/DEP
 to set `IMAGE_REF`, selecting `RELEASE=v0.10.1`.
 The [release digest](https://github.com/llm-measurement/otelcol-genai-sketches/releases/download/v0.10.1/image-digest.txt)
 must be `ghcr.io/llm-measurement/otelcol-genai-sketches@sha256:96f36843efd8705f336b1e7e96f72148cf186910a5f414628adec98d72e69571`.
-Final anonymous installation validation is pending, as noted in Deployment.
+Anonymous published-image installation checks passed on both architectures,
+as noted in Deployment.
 The default recipe uses `topk_keys`. The Docker path does not need `make dist`, but still
 needs fleetdiff, the exports, and the private directory above.
 
