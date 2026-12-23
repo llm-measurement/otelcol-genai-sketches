@@ -28,8 +28,8 @@ func TestExampleAppLineBudget(t *testing.T) {
 }
 
 func TestIntegrationRecipeReleasePins(t *testing.T) {
-	const image = "ghcr.io/llm-measurement/otelcol-genai-sketches@sha256:fa91eaa7f4726254d33fa6256dbae2d548474c4065c2283cd603140c1c608895"
-	const chart = "oci://ghcr.io/llm-measurement/charts/otelcol-genai-sketches@sha256:6984159fe1036f5961e28ae2761b5467ee7648378df5feb492175e704b20992b"
+	const image = "ghcr.io/llm-measurement/otelcol-genai-sketches@sha256:96f36843efd8705f336b1e7e96f72148cf186910a5f414628adec98d72e69571"
+	const chart = "oci://ghcr.io/llm-measurement/charts/otelcol-genai-sketches@sha256:2d6f501f36044f5554829e1258d8cc0ee31465aed0c350f60f03f0a57e31ed58"
 	const installer = "https://raw.githubusercontent.com/llm-measurement/fleetdiff/v0.15.0/scripts/install.sh"
 	const installerSHA = "60a981c2b729d6f42e2c85ffb7b47cd3fc25fc930a12940038ff21d0047a77c6"
 	read := func(path string) []byte {
@@ -70,7 +70,7 @@ func TestIntegrationRecipeReleasePins(t *testing.T) {
 			}
 			for _, service := range recipe.services {
 				if images[service] != image {
-					t.Errorf("%s must use the reviewed Collector v0.9.0 security-fix digest, got %q", service, images[service])
+					t.Errorf("%s must use the Collector v0.10.1 image index digest, got %q", service, images[service])
 				}
 			}
 			if recipe.name == "agentgateway" && images["gateway"] != "ghcr.io/agentgateway/agentgateway@sha256:d6298255637ec9712b02287d7eb097dc419dd2093b0946567714b51838b9b695" {
@@ -91,7 +91,7 @@ func TestIntegrationRecipeReleasePins(t *testing.T) {
 	if err := json.Unmarshal(read("examples/gateway-accounting/images.json"), &study); err != nil {
 		t.Fatal(err)
 	}
-	if study.Collector.Version != "0.9.0" || study.Collector.Image != image {
+	if study.Collector.Version != "0.10.1" || study.Collector.Image != image {
 		t.Error("gateway-accounting capture collector must use the reviewed release")
 	}
 	var trial struct {
@@ -101,11 +101,11 @@ func TestIntegrationRecipeReleasePins(t *testing.T) {
 	if err := json.Unmarshal(read("examples/integrations/litellm/provider-trial/manifest.json"), &trial); err != nil {
 		t.Fatal(err)
 	}
-	if trial.Version != "0.9.0" || trial.Image != image {
+	if trial.Version != "0.10.1" || trial.Image != image {
 		t.Error("held provider-trial manifest must match its refreshed Collector image")
 	}
 	summaryRunner := string(read("deploy/kubernetes/summary-export/check.py"))
-	for _, want := range []string{`IMAGE = "` + image + `"`, `b"fleetdiff v0.15.0 "`, `b"version 0.9.0"`} {
+	for _, want := range []string{`IMAGE = "` + image + `"`, `b"fleetdiff v0.15.0 "`, `b"version 0.10.1"`} {
 		if !strings.Contains(summaryRunner, want) {
 			t.Errorf("Kubernetes summary runner is missing refreshed pin %q", want)
 		}
@@ -114,12 +114,12 @@ func TestIntegrationRecipeReleasePins(t *testing.T) {
 	if err := yaml.Unmarshal(read("examples/integrations/agentgateway/chart-values.yaml"), &values); err != nil {
 		t.Fatal(err)
 	}
-	if values.Image.Tag != "0.9.0" || !strings.HasSuffix(image, "@"+values.Image.Digest) {
-		t.Fatal("Helm recipe must use the same reviewed Collector v0.9.0 image")
+	if values.Image.Tag != "0.10.1" || !strings.HasSuffix(image, "@"+values.Image.Digest) {
+		t.Fatal("Helm recipe must use the same Collector v0.10.1 image")
 	}
 	for _, path := range []string{"examples/integrations/agentgateway/check.py", "examples/integrations/coding-agents/run.py"} {
 		code := string(read(path))
-		if !strings.Contains(code, `startswith("fleetdiff v0.15.0 ")`) || !strings.Contains(code, `"version 0.9.0" in`) {
+		if !strings.Contains(code, `startswith("fleetdiff v0.15.0 ")`) || !strings.Contains(code, `"version 0.10.1" in`) {
 			t.Errorf("%s must enforce the refreshed reader and Collector versions", path)
 		}
 	}
@@ -132,7 +132,7 @@ func TestIntegrationRecipeReleasePins(t *testing.T) {
 		}
 	}
 	if !strings.Contains(string(read("examples/integrations/agentgateway/README.md")), chart) {
-		t.Error("gateway recipe must render the reviewed stable chart 0.9.0 digest")
+		t.Error("gateway recipe must pin the verified chart 0.10.0 OCI digest")
 	}
 }
 

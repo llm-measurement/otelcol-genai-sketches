@@ -421,10 +421,10 @@ jobs:
         uses: Azure/setup-helm@9bc31f4ebc9c6b171d7bfbaa5d006ae7abdb4310 # v5.0.1
         with:
           version: v4.2.4
-      - name: Render mappings with released chart 0.9.0
+      - name: Render mappings with released chart 0.10.0
         run: |
           helm template rankings \
-            oci://ghcr.io/llm-measurement/charts/otelcol-genai-sketches@sha256:6984159fe1036f5961e28ae2761b5467ee7648378df5feb492175e704b20992b \
+            oci://ghcr.io/llm-measurement/charts/otelcol-genai-sketches@sha256:2d6f501f36044f5554829e1258d8cc0ee31465aed0c350f60f03f0a57e31ed58 \
             -f examples/integrations/agentgateway/chart-values.yaml > /dev/null
       - name: Exercise released gateway, collector and fleetdiff
         run: |

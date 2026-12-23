@@ -4,7 +4,7 @@ One user goes from **1,200 to 10,920 tokens**. One session goes from **10% to 91
 of model attempts**. The application total stays at 12,000 tokens per window, so
 a totals chart alone would miss the change.
 
-This recipe targets **agentgateway v1.8.1**, **collector v0.9.0** and
+This recipe targets **agentgateway v1.8.1**, **collector v0.10.1** and
 **fleetdiff v0.15.0** with synthetic requests to find the change:
 
 `fleetdiff investigate`, opening lines:
@@ -29,11 +29,16 @@ The same recipe also runs through [Agent Router, captured as Envoy AI Gateway 1.
 
 ## Run It
 
-Verify the pinned collector v0.9.0 image's signature and provenance using
-[Deployment](../../../docs/DEPLOYMENT.md#verify-an-image), selecting `RELEASE=v0.9.0`
-and this recipe's digest rather than the guide's example version.
+Verify the pinned collector v0.10.1 image's signature and provenance using
+[Deployment](../../../docs/DEPLOYMENT.md#verify-an-image), selecting `RELEASE=v0.10.1`
+and this recipe's image-index digest:
+`sha256:96f36843efd8705f336b1e7e96f72148cf186910a5f414628adec98d72e69571`.
+The [release digest](https://github.com/llm-measurement/otelcol-genai-sketches/releases/download/v0.10.1/image-digest.txt)
+must match that pin. The published image passed anonymous fresh-cache installation
+on both architectures, including deployed privacy proof and native-capture profile
+replays. Run the full recipe to check its gateway-specific behavior too.
 
-The December 22, 2026 pin refresh checked the official
+The earlier December 22, 2026 pin refresh checked the official
 [Collector release digest](https://github.com/llm-measurement/otelcol-genai-sketches/releases/download/v0.9.0/image-digest.txt),
 [stable chart digest](https://github.com/llm-measurement/otelcol-genai-sketches/releases/download/chart-v0.9.0/chart-digest.txt)
 and registry manifest bytes. Agentgateway's
@@ -119,6 +124,11 @@ payload storage. Database rows and the raw trace backend are not sanitized
 outputs. The full recipe still scans gateway stdout separately. Native syntax
 validation and unit projections do not replace that runtime privacy gate.
 
+For database snapshots instead of collector summaries, see fleetdiff's
+[agentgateway source-reader guide](https://github.com/llm-measurement/fleetdiff/blob/main/docs/AGENTGATEWAY.md).
+That reader is unreleased and requires a build from main; it is absent from
+v0.15.0. The released binary used in this recipe reads collector summaries.
+
 The historical mappings were checked against both the
 [v1.6.0 tracing implementation](https://github.com/agentgateway/agentgateway/blob/v1.6.0/crates/agentgateway/src/telemetry/trc.rs)
 and captured spans. The refreshed configuration retains them using the
@@ -189,12 +199,13 @@ query, and checks that the only stored label is the fixed service name.
 ## Helm Mapping
 
 [chart-values.yaml](chart-values.yaml) applies the same field mappings and shadow
-destination to **chart 0.9.0**, using the collector v0.9.0 image digest.
-Chart and collector versions advance independently:
+destination to **chart 0.10.0**, using the collector v0.10.1 image digest.
+Chart and collector versions advance independently. The command uses the
+published chart 0.10.0 OCI digest, verified independently from the runtime image:
 
 ```sh
 helm template rankings \
-  oci://ghcr.io/llm-measurement/charts/otelcol-genai-sketches@sha256:6984159fe1036f5961e28ae2761b5467ee7648378df5feb492175e704b20992b \
+  oci://ghcr.io/llm-measurement/charts/otelcol-genai-sketches@sha256:2d6f501f36044f5554829e1258d8cc0ee31465aed0c350f60f03f0a57e31ed58 \
   -f examples/integrations/agentgateway/chart-values.yaml
 ```
 

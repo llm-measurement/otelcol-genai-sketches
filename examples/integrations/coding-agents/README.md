@@ -5,7 +5,7 @@ the windows with fleetdiff, then query device rankings in snapshot logs. Your
 existing trace backend still receives the original spans.
 
 The synthetic example runs Copilot CLI and Copilot Chat mappings through released
-collector **v0.9.0**, then fleetdiff **v0.15.0**. No agent account or provider key is
+collector **v0.10.1**, then fleetdiff **v0.15.0**. No agent account or provider key is
 needed. The images are pinned by digest; nothing is built from local product code.
 
 `investigate`:
@@ -25,10 +25,11 @@ Reported tokens: 12000 -> 12000; model attempts: 100 -> 100.
 
 ## Run It
 
-Verify the pinned collector v0.9.0 image's signature and provenance using
-[Deployment](../../../docs/DEPLOYMENT.md#verify-an-image), selecting `RELEASE=v0.9.0`
-and this recipe's digest rather than the guide's example version.
-The December 22, 2026 pin refresh checked official release metadata and manifest
+Verify the pinned collector v0.10.1 image's signature and provenance using
+[Deployment](../../../docs/DEPLOYMENT.md#verify-an-image), selecting `RELEASE=v0.10.1`
+and this recipe's digest. Anonymous fresh-cache installation passed on both
+published architectures, including redaction and privacy proof.
+The earlier December 22, 2026 pin refresh checked official release metadata and manifest
 bytes, as recorded in the [shared recipe](../agentgateway/README.md#run-it).
 Report excerpts and timings are historical acceptance expectations. Pin checks,
 unit tests and native runs do not qualify container runtime; rerun this full recipe

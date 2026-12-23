@@ -45,7 +45,7 @@ export SUMMARY_KEY_ID=local-comparison-v1
 ```
 
 `make dist` builds the current source checkout; it is not a released binary.
-For the released collector v0.9.0, use the [Docker path](#collector-in-docker)
+For the collector v0.10.1 image, use the [Docker path](#collector-in-docker)
 below. The fleetdiff command builds the pinned v0.15.0 source; a
 [verified release binary](https://github.com/llm-measurement/fleetdiff/blob/v0.15.0/docs/OPERATIONS.md#install-and-verify)
 is also available.
@@ -162,9 +162,11 @@ The host configuration deliberately listens on `127.0.0.1`. A receiver bound to
 container loopback cannot accept Docker-published traffic. For a container, use
 the small endpoint override below and publish only host loopback ports.
 First install Docker and cosign, then [verify a release image](../../../docs/DEPLOYMENT.md#verify-an-image)
-to set `IMAGE_REF`, selecting `RELEASE=v0.9.0` rather than the guide's example
-version. The [release digest](https://github.com/llm-measurement/otelcol-genai-sketches/releases/download/v0.9.0/image-digest.txt)
-must be `ghcr.io/llm-measurement/otelcol-genai-sketches@sha256:fa91eaa7f4726254d33fa6256dbae2d548474c4065c2283cd603140c1c608895`.
+to set `IMAGE_REF`, selecting `RELEASE=v0.10.1`.
+The [release digest](https://github.com/llm-measurement/otelcol-genai-sketches/releases/download/v0.10.1/image-digest.txt)
+must be `ghcr.io/llm-measurement/otelcol-genai-sketches@sha256:96f36843efd8705f336b1e7e96f72148cf186910a5f414628adec98d72e69571`.
+Anonymous published-image installation checks passed on both architectures,
+as noted in Deployment.
 The default recipe uses `topk_keys`. The Docker path does not need `make dist`, but still
 needs fleetdiff, the exports, and the private directory above.
 

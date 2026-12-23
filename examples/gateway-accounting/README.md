@@ -37,7 +37,8 @@ not upload captures. A local pass is not a claim that hosted CI has run.
 
 [images.json](images.json) records exact image digests for LiteLLM 1.104.0,
 Bifrost 2.2.5, agentgateway 1.6.0, Portkey 1.15.2, Python, and the capture collector.
-The capture collector target is now v0.9.0; its December 22 pin refresh does not
+The capture collector target is now v0.10.1, whose published images passed anonymous
+installation checks on both architectures. Its December 22 pin refresh does not
 requalify the container matrix. Historical study evidence keeps its original
 versions. Gateway pins remain study versions, not deployment recommendations. Configurations
 are in [gateways.py](gateways.py). The capture collector only forwards OTLP; it

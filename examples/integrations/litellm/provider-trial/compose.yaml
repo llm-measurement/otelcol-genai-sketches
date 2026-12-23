@@ -24,7 +24,7 @@ services:
       - ${TRIAL_OUTPUT:?use run.py}/evidence:/evidence
   collector:
     <<: *restricted
-    image: ghcr.io/llm-measurement/otelcol-genai-sketches@sha256:fa91eaa7f4726254d33fa6256dbae2d548474c4065c2283cd603140c1c608895
+    image: ghcr.io/llm-measurement/otelcol-genai-sketches@sha256:96f36843efd8705f336b1e7e96f72148cf186910a5f414628adec98d72e69571
     user: '${TRIAL_UID:?use run.py}:${TRIAL_GID:?use run.py}'
     command: [--config=/config/collector.yaml]
     environment:

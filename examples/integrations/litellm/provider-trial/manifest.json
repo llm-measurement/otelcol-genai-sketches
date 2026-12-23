@@ -31,8 +31,8 @@
   ],
   "litellm_version": "1.114.2",
   "litellm_image": "ghcr.io/berriai/litellm@sha256:bbd6a42197374609fba9da8ca2e4a48d96cae2c60662d94ecd4627fe3481bec3",
-  "collector_version": "0.9.0",
-  "collector_image": "ghcr.io/llm-measurement/otelcol-genai-sketches@sha256:fa91eaa7f4726254d33fa6256dbae2d548474c4065c2283cd603140c1c608895",
+  "collector_version": "0.10.1",
+  "collector_image": "ghcr.io/llm-measurement/otelcol-genai-sketches@sha256:96f36843efd8705f336b1e7e96f72148cf186910a5f414628adec98d72e69571",
   "fleetdiff_version": "0.2.0",
   "faults": {
     "first_429_before_forwarding": true,

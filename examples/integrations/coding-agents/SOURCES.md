@@ -47,7 +47,7 @@ documents `otel.trace_exporter`; the [telemetry guide](https://developers.openai
 describes token-bearing events separately. No synthetic identity or model marker
 is added to `fixtures/codex-handle-responses.json`. Token attributes alone do not
 make this span a model attempt under the default accounting contract used by
-collector v0.9.0 and fleetdiff v0.15.0. The fixture is an acceptance control;
+collector v0.10.1 and fleetdiff v0.15.0. The fixture is an acceptance control;
 the refreshed readers must be checked again before claiming runtime qualification.
 
 The recipe sends this fixture through the released collector and verifies that

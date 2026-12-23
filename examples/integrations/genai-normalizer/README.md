@@ -72,11 +72,14 @@ have the same meaning, or separate source pipelines when they differ.
 ## Versions And Distribution Choice
 
 The [Compose file](compose.yaml) pins multi-platform image digests for contrib
-**v0.162.0** and this collector **v0.9.0**. The normalizer is **alpha, traces only**.
+**v0.162.0** and this collector **v0.10.1**. The normalizer is **alpha, traces only**.
 Its [mapping source](https://github.com/open-telemetry/opentelemetry-collector-contrib/tree/ae8c507510f48f433ab47dd1c6b01a59d6c388b5/processor/genainormalizerprocessor)
 is pinned to the matching contrib release.
-The December 22 Collector pin refresh uses the
-[official released image digest](https://github.com/llm-measurement/otelcol-genai-sketches/releases/download/v0.9.0/image-digest.txt).
+The Collector target uses the v0.10.1 image-index digest; verify it against the
+[release digest](https://github.com/llm-measurement/otelcol-genai-sketches/releases/download/v0.10.1/image-digest.txt)
+and follow [Deployment](../../../docs/DEPLOYMENT.md#verify-an-image) for signatures
+and provenance. Anonymous published-image installation checks passed on both
+architectures, including redaction and privacy proof.
 The expected results above remain acceptance gates; manifest verification and
 unit tests do not qualify this refreshed container combination.
 
