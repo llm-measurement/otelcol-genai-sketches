@@ -4,19 +4,22 @@
 # Summary Export With Helm
 
 Keep summary windows in Kubernetes, copy them locally, and use fleetdiff to find
-the users and sessions behind a change. Chart **0.8.0** provides private storage,
-a read-only reader sidecar, and JSON log encoding with collector **v0.8.0**.
+the users and sessions behind a change. Chart **0.10.0** provides private storage,
+a read-only reader sidecar, and JSON log encoding with collector **v0.10.1**.
 Summary storage and readback were introduced in chart 0.3.2; chart and collector
 versions advance independently.
+The published image passed anonymous installation validation on both architectures;
+the chart passed signed publication and anonymous byte-for-byte readback. Follow
+[Deployment](DEPLOYMENT.md) to verify the two artifacts independently.
 
 ## Install
 
 Use Helm, kubectl with pod-exec permission, local Python **3.10+**, and
-[verified fleetdiff v0.10.0](https://github.com/llm-measurement/fleetdiff/blob/v0.10.0/docs/OPERATIONS.md#install-and-verify).
+[verified fleetdiff v0.15.0](https://github.com/llm-measurement/fleetdiff/blob/v0.15.0/docs/OPERATIONS.md#install-and-verify).
 Clone the matching release for the example values and copy helper:
 
 ```sh
-git clone --depth 1 --branch chart-v0.8.0 https://github.com/llm-measurement/otelcol-genai-sketches.git collector-summary
+git clone --depth 1 --branch chart-v0.10.0 https://github.com/llm-measurement/otelcol-genai-sketches.git collector-summary
 cd collector-summary
 ```
 
@@ -24,7 +27,7 @@ Follow
 [Deployment](DEPLOYMENT.md) to verify the chart and collector image, obtain
 `DIGEST`, and create the `observability` namespace and hashing Secret.
 Use a private random hashing key of at least 32 bytes; published example keys
-are rejected. Chart 0.8.0 keeps NetworkPolicy enabled by default. Configure
+are rejected. Chart 0.10.0 keeps NetworkPolicy enabled by default. Configure
 `networkPolicy.metricsFrom` for your actual Prometheus namespace and pods before
 scraping metrics, and review the rendered policy when upgrading from 0.6.x.
 
@@ -42,13 +45,13 @@ image digest, TLS, shadow, and resource settings when upgrading:
 ```sh
 umask 077
 helm template genai-sketches \
-  oci://ghcr.io/llm-measurement/charts/otelcol-genai-sketches --version 0.8.0 \
+  oci://ghcr.io/llm-measurement/charts/otelcol-genai-sketches --version 0.10.0 \
   --namespace observability \
   -f deploy/kubernetes/central/summary-values.yaml \
-  --set-string image.digest="${DIGEST:?verify the released v0.8.0 image first}"
+  --set-string image.digest="${DIGEST:?verify the released v0.10.1 image first}"
 
 helm upgrade --install genai-sketches \
-  oci://ghcr.io/llm-measurement/charts/otelcol-genai-sketches --version 0.8.0 \
+  oci://ghcr.io/llm-measurement/charts/otelcol-genai-sketches --version 0.10.0 \
   --namespace observability \
   -f deploy/kubernetes/central/summary-values.yaml \
   --set-string image.digest="${DIGEST:?verify the release image first}"
@@ -122,7 +125,7 @@ input/option errors. Keep `--as-of` for the copied snapshot; omit it for live
 freshness checks. Add `--format json` to save structured reports outside the
 summary directory. This uses the default 24-window baseline, matching the
 [anomaly guide](https://llm-measurement.github.io/anomalies.html).
-See the [scan guide](https://github.com/llm-measurement/fleetdiff/blob/v0.10.0/docs/SCAN.md#baseline-and-thresholds)
+See the [scan guide](https://github.com/llm-measurement/fleetdiff/blob/v0.15.0/docs/SCAN.md#baseline-and-thresholds)
 before changing baseline or persistence settings; increase retained history as needed.
 
 ## JSON Logs And Workflow Rankings
@@ -146,7 +149,7 @@ telemetry: {logs: {encoding: json}}
 
 Keep your summary/storage, shadow, and TLS settings. Forward JSON stdout with the
 fixed Loki label `service_name="otelcol-genai-sketches"`; hashes stay in log bodies.
-Fleetdiff v0.8.0 reads user/session rankings; custom workflows stay in snapshots.
+Fleetdiff v0.15.0 reads user/session rankings; custom workflows stay in snapshots.
 
 ## Settings And Limits
 
@@ -167,7 +170,7 @@ Fleetdiff v0.8.0 reads user/session rankings; custom workflows stay in snapshots
   behavior on your storage driver; resolve ownership failures with its administrator.
 - Retention expires files even on a PVC. Export limits remain 512 files / 64 MiB
   plus an 8 MiB temporary file. For longer history, use a private
-  [archive](https://github.com/llm-measurement/fleetdiff/blob/v0.8.0/docs/SUMMARY_ARCHIVE.md).
+  [archive](https://github.com/llm-measurement/fleetdiff/blob/v0.15.0/docs/SUMMARY_ARCHIVE.md).
   Fleetdiff accepts up to 512 files, 1,024 entries, and 32 MiB per input. Size memory
   for retained windows and ranking keys using [Sizing](SIZING.md).
 - Summaries are pseudonymous. Keep copies private; complete collector windows
@@ -184,7 +187,7 @@ history above. It checks private storage and PVC remounts, finds the planted
 metrics, logs, summaries, decoded sketches, reports, and Loki for planted identities,
 code, and file paths. Metric cardinality stays at 17 series with one fixed Loki label.
 
-The current test targets Collector v0.9.0 and fleetdiff v0.15.0. The pin refresh
+The current test targets Collector v0.10.1 and fleetdiff v0.15.0. The pin refresh
 does not repeat the historical Kubernetes validation; rerun it to qualify the
 new combination. It is not a gateway-runtime deployment test.
 

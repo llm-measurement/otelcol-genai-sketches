@@ -2,8 +2,8 @@
 # Code authors: Vijay and Codex
 # Merge this list item into spec.template.spec.containers in an application Deployment.
 - name: genai-sketches
-  # Released collector v0.9.0.
-  image: ghcr.io/llm-measurement/otelcol-genai-sketches@sha256:fa91eaa7f4726254d33fa6256dbae2d548474c4065c2283cd603140c1c608895
+  # Collector v0.10.1.
+  image: ghcr.io/llm-measurement/otelcol-genai-sketches@sha256:96f36843efd8705f336b1e7e96f72148cf186910a5f414628adec98d72e69571
   imagePullPolicy: IfNotPresent
   args: ["--config", "/etc/otelcol-genai-sketches/config.yaml"]
   env:

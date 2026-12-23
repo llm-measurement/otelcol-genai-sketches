@@ -8,8 +8,11 @@ filesystem, contains no shell, and uses pinned build and runtime base images.
 The example Compose stack remains a demonstration. Use the production image or Helm
 chart for a persistent environment.
 
-The commands below select collector **v0.8.0** and chart **0.8.0**.
+The commands below select collector **v0.10.1** and chart **0.10.0**.
 Chart and collector versions advance independently.
+The image passed anonymous fresh-cache installation on both architectures.
+The chart passed signed publication and anonymous byte-for-byte OCI readback.
+Verify their separate release identities below; do not substitute older digests.
 
 ## Verify An Image
 
@@ -24,9 +27,10 @@ Use an immutable digest from the GitHub release, not a mutable tag:
 Fetch the references from that release's published metadata:
 
 ```bash
-RELEASE=v0.8.0
+RELEASE=v0.10.1
 IMAGE_REF="$(curl -fsSL \
   "https://github.com/llm-measurement/otelcol-genai-sketches/releases/download/${RELEASE}/image-digest.txt")"
+test "$IMAGE_REF" = 'ghcr.io/llm-measurement/otelcol-genai-sketches@sha256:96f36843efd8705f336b1e7e96f72148cf186910a5f414628adec98d72e69571'
 IMAGE="${IMAGE_REF%@*}"
 DIGEST="${IMAGE_REF#*@}"
 VERSION="${RELEASE#v}"
@@ -42,14 +46,14 @@ gh attestation verify "oci://$IMAGE@$DIGEST" \
   --source-ref "refs/tags/${RELEASE}" --deny-self-hosted-runners
 ```
 
-Chart 0.8.0 pins collector v0.8.0 by its multi-architecture image index digest.
-The image uses `release.yml` at `refs/tags/v0.8.0`; the chart uses
-`chart-release.yml` at `refs/tags/chart-v0.8.0`.
+Chart 0.10.0 pins collector v0.10.1 by its multi-architecture image index digest.
+The image uses `release.yml` at `refs/tags/v0.10.1`; the chart uses
+`chart-release.yml` at `refs/tags/chart-v0.10.0`.
 Verify the chart's immutable reference too:
 
 ```bash
-CHART_RELEASE=chart-v0.8.0
-CHART_VERSION=0.8.0
+CHART_RELEASE=chart-v0.10.0
+CHART_VERSION=0.10.0
 CHART_REF="$(curl -fsSL \
   "https://github.com/llm-measurement/otelcol-genai-sketches/releases/download/${CHART_RELEASE}/chart-digest.txt")"
 CHART="${CHART_REF%@*}"
@@ -78,7 +82,7 @@ Runtime releases carry image and chart digests, an SBOM index export, a packaged
 chart, and checksums. Collector v0.3.3 introduced `provenance.jsonl` for
 `SHA256SUMS` and `sbom-index.json`; v0.4.1 adds `openvex.json`
 as a separate attestation subject. Verify those metadata subjects before checking
-the downloaded files. These runtime assets, including the bundled intermediate chart 0.8.0-rc.1,
+the downloaded files. These runtime assets, including the bundled intermediate chart 0.10.0-rc.1,
 use the collector release's signing identity:
 
 ```bash
@@ -96,7 +100,7 @@ done
 (cd release-assets && shasum -a 256 -c SHA256SUMS)
 ```
 
-Verify the selected chart 0.8.0 release's checksum bundle separately:
+Verify the selected chart 0.10.0 release's checksum bundle separately:
 
 ```bash
 mkdir -p chart-release-assets
@@ -195,7 +199,7 @@ It exports complete state for local combination across independent collectors;
 it does not make Prometheus able to merge sketches. Chart **0.3.2** adds opt-in
 summary storage, a read-only reader sidecar, and independent JSON logging.
 [Summary Export With Helm](SUMMARY_EXPORT_HELM.md) walks through copy,
-investigate, and scan with the v0.8.0 collector image.
+investigate, and scan with the v0.10.1 collector image.
 
 The chart's `connector.topKKeys` passes through the optional
 key list; its default `[]` omits `topk_keys` and preserves prompt-only ranking.
@@ -257,8 +261,8 @@ receiverTLS:
 
 ## Chart 0.7.0 Network Policy Migration
 
-**Chart 0.7.0 enables NetworkPolicy by default; chart 0.8.0 retains those defaults.**
-Collector appVersion is 0.8.0. Chart 0.6.x leaves NetworkPolicy off by default.
+**Chart 0.7.0 enables NetworkPolicy by default; chart 0.10.0 retains those defaults.**
+Collector appVersion is 0.10.1. Chart 0.6.x leaves NetworkPolicy off by default.
 Before upgrading, configure allowed senders, Prometheus peers and shadow-backend
 egress. Reusing old values without the new defaults can preserve the old opt-out;
 review the merged values and rendered policy before applying the upgrade.
@@ -314,7 +318,7 @@ For a deliberate opt-out, set `networkPolicy.enabled: false`. This removes the
 chart's policy; it does not remove other cluster policies. NetworkPolicy limits
 reachability, not sender identity. Use mTLS when client authentication is needed.
 
-Chart 0.8.0 pins collector v0.8.0 by image index digest, with empty `image.tag`.
+Chart 0.10.0 pins collector v0.10.1 by image index digest, with empty `image.tag`.
 It enforces non-root execution, dropped capabilities, no privilege escalation
 and a read-only root filesystem even when summary export is disabled. Unknown
 top-level and security-related values now fail validation instead of being ignored.
